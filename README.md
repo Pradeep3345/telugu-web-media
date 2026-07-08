@@ -67,13 +67,6 @@ A modern, feature-rich Telugu news portal built with Django, inspired by Eenadu.
 - pip
 - Git
 
-### Setup
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/Pradeep3345/telugu-web-media.git
-cd telugu-web-media
-
 ## 📸 Screenshots
 
 ### 🏠 Homepage
@@ -84,3 +77,10 @@ cd telugu-web-media
 
 ### 📊 Admin Dashboard
 ![Dashboard](screenshots/admin_dashboard.JPG)
+
+### Setup
+
+1. **Clone the repository**
+```bash
+git clone https://github.com/Pradeep3345/telugu-web-media.git
+cd telugu-web-media
