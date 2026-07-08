@@ -1,0 +1,133 @@
+# ====================================================
+# PYTHON
+# ====================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ====================================================
+# VIRTUAL ENVIRONMENT
+# ====================================================
+venv/
+env/
+ENV/
+.venv/
+.env
+
+# ====================================================
+# DJANGO
+# ====================================================
+*.log
+*.pot
+*.pyc
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Static files (collected in production)
+staticfiles/
+
+# Media uploads (user content - too heavy for git)
+media/articles/
+media/advertisements/
+media/gallery/
+media/authors/
+media/ckeditor/
+media/logos/
+media/categories/
+
+# Cache
+cache/
+.cache/
+
+# Logs
+logs/
+*.log
+
+# ====================================================
+# ENVIRONMENT & SECRETS
+# ====================================================
+.env
+.env.local
+.env.production
+.env.staging
+*.env
+secrets.json
+config.json
+
+# ====================================================
+# IDE / EDITORS
+# ====================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.sublime-project
+*.sublime-workspace
+.spyderproject
+.spyproject
+.rope_project_folder
+
+# ====================================================
+# OS
+# ====================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ====================================================
+# NODE (if any)
+# ====================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ====================================================
+# COVERAGE / TESTING
+# ====================================================
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# ====================================================
+# JUPYTER
+# ====================================================
+.ipynb_checkpoints
+
+# ====================================================
+# BACKUP FILES
+# ====================================================
+*.bak
+*.backup
+*.old
+*.orig
+
+# ====================================================
+# CUSTOM PROJECT FILES
+# ====================================================
+# Keep sample files but exclude actual data
+*.db
+*.sql
+backups/

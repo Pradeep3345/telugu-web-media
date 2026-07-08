@@ -1,0 +1,292 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .form-section-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--primary-color);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .form-label .required { color: #dc3545; }
+    .color-preview {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        margin-top: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .icon-suggestion {
+        cursor: pointer;
+        padding: 8px 12px;
+        background: var(--body-bg);
+        border-radius: 6px;
+        display: inline-block;
+        margin: 3px;
+        transition: all 0.2s;
+        font-size: 13px;
+    }
+    .icon-suggestion:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+    .icon-suggestion i {
+        margin-right: 5px;
+    }
+    .color-presets {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    .color-preset {
+        width: 35px;
+        height: 35px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+    }
+    .color-preset:hover {
+        transform: scale(1.1);
+    }
+    .color-preset.active {
+        border-color: white;
+        box-shadow: 0 0 0 2px var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>
+            <i class="fas fa-folder me-2 text-primary-custom"></i>
+            {% if is_edit %}Edit Category{% else %}New Category{% endif %}
+        </h1>
+        <p>{% if is_edit %}Editing: {{ category.name }}{% else %}Create a new news category{% endif %}</p>
+    </div>
+    <a href="{% url 'categories:category_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Basic Info -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-info-circle"></i> Basic Information
+                </h5>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Name (Telugu) <span class="required">*</span></label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<small class="text-danger">{{ form.name.errors.0 }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Name (English) <span class="required">*</span></label>
+                        {{ form.name_english }}
+                        <small class="text-muted">Used for URL generation</small>
+                        {% if form.name_english.errors %}<small class="text-danger">{{ form.name_english.errors.0 }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    {{ form.description }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Category Image (Optional)</label>
+                    {{ form.image }}
+                    <small class="text-muted">Banner image for category page</small>
+                    {% if category.image %}
+                        <div class="mt-2">
+                            <img src="{{ category.image.url }}" style="max-width: 200px; border-radius: 8px;">
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Design -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-palette"></i> Design
+                </h5>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Color Theme <span class="required">*</span></label>
+                        <div class="d-flex align-items-center gap-3">
+                            {{ form.color }}
+                            <div class="color-preview" id="colorPreview" style="background: {{ form.color.value|default:'#dc3545' }};">
+                                <i class="fas fa-paint-brush"></i>
+                            </div>
+                        </div>
+                        <div class="color-presets">
+                            <div class="color-preset" style="background: #dc3545;" data-color="#dc3545"></div>
+                            <div class="color-preset" style="background: #0d6efd;" data-color="#0d6efd"></div>
+                            <div class="color-preset" style="background: #198754;" data-color="#198754"></div>
+                            <div class="color-preset" style="background: #fd7e14;" data-color="#fd7e14"></div>
+                            <div class="color-preset" style="background: #6f42c1;" data-color="#6f42c1"></div>
+                            <div class="color-preset" style="background: #d63384;" data-color="#d63384"></div>
+                            <div class="color-preset" style="background: #20c997;" data-color="#20c997"></div>
+                            <div class="color-preset" style="background: #ffc107;" data-color="#ffc107"></div>
+                            <div class="color-preset" style="background: #0dcaf0;" data-color="#0dcaf0"></div>
+                            <div class="color-preset" style="background: #6610f2;" data-color="#6610f2"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Icon (Font Awesome)</label>
+                        {{ form.icon }}
+                        <small class="text-muted">Example: fa-newspaper, fa-bolt, fa-film</small>
+
+                        <div class="mt-2">
+                            <small class="text-muted d-block mb-2">Quick picks:</small>
+                            <span class="icon-suggestion" data-icon="fa-newspaper"><i class="fas fa-newspaper"></i> News</span>
+                            <span class="icon-suggestion" data-icon="fa-landmark"><i class="fas fa-landmark"></i> Politics</span>
+                            <span class="icon-suggestion" data-icon="fa-globe"><i class="fas fa-globe"></i> World</span>
+                            <span class="icon-suggestion" data-icon="fa-film"><i class="fas fa-film"></i> Cinema</span>
+                            <span class="icon-suggestion" data-icon="fa-futbol"><i class="fas fa-futbol"></i> Sports</span>
+                            <span class="icon-suggestion" data-icon="fa-heartbeat"><i class="fas fa-heartbeat"></i> Health</span>
+                            <span class="icon-suggestion" data-icon="fa-pray"><i class="fas fa-pray"></i> Devotion</span>
+                            <span class="icon-suggestion" data-icon="fa-briefcase"><i class="fas fa-briefcase"></i> Business</span>
+                            <span class="icon-suggestion" data-icon="fa-laptop-code"><i class="fas fa-laptop-code"></i> Tech</span>
+                            <span class="icon-suggestion" data-icon="fa-graduation-cap"><i class="fas fa-graduation-cap"></i> Education</span>
+                            <span class="icon-suggestion" data-icon="fa-user-secret"><i class="fas fa-user-secret"></i> Crime</span>
+                            <span class="icon-suggestion" data-icon="fa-map-marked-alt"><i class="fas fa-map-marked-alt"></i> Region</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEO -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-search"></i> SEO Settings (Optional)
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Title</label>
+                    {{ form.meta_title }}
+                    <small class="text-muted">Leave blank to use category name</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Description</label>
+                    {{ form.meta_description }}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-lg-4">
+            <!-- Save -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-save"></i> Save
+                </h5>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="fas fa-save me-1"></i>
+                        {% if is_edit %}Update Category{% else %}Create Category{% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Display Settings -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-eye"></i> Display Settings
+                </h5>
+
+                <div class="form-check form-switch mb-3 p-3" style="background: var(--body-bg); border-radius: 8px;">
+                    {{ form.is_active }}
+                    <label class="form-check-label fw-bold ms-2">Active</label>
+                    <small class="d-block text-muted">Inactive categories are hidden</small>
+                </div>
+
+                <div class="form-check form-switch mb-3 p-3" style="background: var(--body-bg); border-radius: 8px;">
+                    {{ form.show_in_menu }}
+                    <label class="form-check-label fw-bold ms-2">Show in Main Menu</label>
+                    <small class="d-block text-muted">Appears in site navigation</small>
+                </div>
+
+                <div class="form-check form-switch mb-3 p-3" style="background: var(--body-bg); border-radius: 8px;">
+                    {{ form.show_on_homepage }}
+                    <label class="form-check-label fw-bold ms-2">Show on Homepage</label>
+                    <small class="d-block text-muted">Category section on homepage</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Display Order</label>
+                    {{ form.order }}
+                    <small class="text-muted">Lower = appears first</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Color picker live preview
+    const colorInput = document.getElementById('id_color');
+    const colorPreview = document.getElementById('colorPreview');
+
+    if (colorInput) {
+        colorInput.addEventListener('input', function() {
+            colorPreview.style.background = this.value;
+        });
+    }
+
+    // Color preset clicks
+    document.querySelectorAll('.color-preset').forEach(preset => {
+        preset.addEventListener('click', function() {
+            const color = this.dataset.color;
+            colorInput.value = color;
+            colorPreview.style.background = color;
+
+            document.querySelectorAll('.color-preset').forEach(p => p.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // Icon suggestions
+    document.querySelectorAll('.icon-suggestion').forEach(item => {
+        item.addEventListener('click', function() {
+            document.getElementById('id_icon').value = this.dataset.icon;
+        });
+    });
+</script>
+{% endblock %}

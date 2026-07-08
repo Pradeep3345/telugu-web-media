@@ -1,0 +1,117 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}అన్ని వార్తలు - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>అన్ని వార్తలు</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="listing-header">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            <i class="fas fa-newspaper"></i>
+        </div>
+        <h1 class="listing-title">అన్ని వార్తలు</h1>
+        <p class="listing-subtitle">తాజా & పాత వార్తలు ఇక్కడ చూడవచ్చు</p>
+        <span class="listing-count-badge"><i class="fas fa-newspaper"></i> {{ total_count|intcomma }} వార్తలు</span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar-listing">
+            <div class="filter-tabs">
+                <a href="{% url 'news:all_articles' %}" class="filter-tab {% if not selected_category %}active{% endif %}">
+                    అన్నీ
+                </a>
+                {% for cat in categories|slice:":6" %}
+                <a href="?category={{ cat.slug }}" class="filter-tab {% if selected_category == cat %}active{% endif %}">
+                    {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <div class="sort-dropdown">
+                <label><i class="fas fa-sort"></i> Sort:</label>
+                <select onchange="window.location.href=this.value">
+                    <option value="?sort=latest{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" {% if sort_by == 'latest' %}selected{% endif %}>తాజావి</option>
+                    <option value="?sort=popular{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" {% if sort_by == 'popular' %}selected{% endif %}>పాపులర్</option>
+                    <option value="?sort=oldest{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" {% if sort_by == 'oldest' %}selected{% endif %}>పాతవి</option>
+                </select>
+            </div>
+        </div>
+
+        {% if articles %}
+        <div class="row g-3">
+            {% for article in articles %}
+            <div class="col-md-6">
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="news-card">
+                        {% if article.featured_image %}
+                        <div class="news-card-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="news-card-content">
+                            <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                            <div class="news-card-meta">
+                                <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if articles.has_other_pages %}
+        {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state-listing">
+            <i class="fas fa-newspaper"></i>
+            <h4>వార్తలు ఇంకా అందుబాటులో లేవు</h4>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="col-lg-4">
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-th-large"></i> విభాగాలు
+            </h3>
+            <div class="d-flex flex-wrap gap-2">
+                {% for cat in categories %}
+                <a href="{{ cat.get_absolute_url }}"
+                   style="background: {{ cat.color }}15; color: {{ cat.color }}; padding: 6px 14px; border-radius: 20px; font-size: 13px;">
+                    {% if cat.icon %}<i class="fas {{ cat.icon }}"></i>{% endif %} {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

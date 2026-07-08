@@ -1,0 +1,109 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user me-2"></i> My Profile</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card-custom card p-4 text-center">
+            {% if profile.profile_image %}
+                <img src="{{ profile.profile_image.url }}" class="rounded-circle mx-auto mb-3"
+                     style="width: 150px; height: 150px; object-fit: cover;">
+            {% else %}
+                <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-danger text-white"
+                     style="width: 150px; height: 150px; font-size: 60px;">
+                    {{ profile.full_name|first|upper }}
+                </div>
+            {% endif %}
+
+            <h4>{{ profile.full_name }}</h4>
+            <p class="text-muted">{{ profile.designation|default:"Reporter" }}</p>
+            <span class="badge bg-danger">{{ profile.get_role_display }}</span>
+
+            <hr>
+
+            <div class="text-start">
+                <p><i class="fas fa-envelope me-2"></i> {{ request.user.email }}</p>
+                {% if profile.phone %}
+                    <p><i class="fas fa-phone me-2"></i> {{ profile.phone }}</p>
+                {% endif %}
+                <p><i class="fas fa-calendar me-2"></i> Joined {{ request.user.date_joined|date:"d M Y" }}</p>
+            </div>
+
+            <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-danger mt-2">
+                <i class="fas fa-key me-1"></i> Change Password
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card-custom card p-4">
+            <h5 class="mb-4"><i class="fas fa-edit me-2"></i> Edit Profile</h5>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Full Name *</label>
+                        {{ form.full_name }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Designation</label>
+                        {{ form.designation }}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">First Name</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Last Name</label>
+                        {{ form.last_name }}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Email *</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Phone</label>
+                        {{ form.phone }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Profile Image</label>
+                    {{ form.profile_image }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Bio</label>
+                    {{ form.bio }}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Facebook</label>
+                        {{ form.facebook }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Twitter</label>
+                        {{ form.twitter }}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-danger-custom text-white px-4">
+                    <i class="fas fa-save me-1"></i> Update Profile
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

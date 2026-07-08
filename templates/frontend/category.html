@@ -1,0 +1,187 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>{{ category.name }}</li>
+        {% if selected_subcategory %}<li>{{ selected_subcategory.name }}</li>{% endif %}
+    </ol>
+</nav>
+
+<!-- Category Top Ad -->
+{% if category_top_ads %}
+<div class="mb-3">
+    {% for ad in category_top_ads|slice:":1" %}
+        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Page Header -->
+<div class="listing-header" style="background: linear-gradient(135deg, {{ category.color }} 0%, {{ category.color }}dd 100%);">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            {% if category.icon %}<i class="fas {{ category.icon }}"></i>{% else %}<i class="fas fa-folder"></i>{% endif %}
+        </div>
+        <h1 class="listing-title">{{ category.name }}</h1>
+        <p class="listing-subtitle">{{ category.description|default:"తాజా వార్తలు ఇక్కడ చూడండి" }}</p>
+        <span class="listing-count-badge"><i class="fas fa-newspaper"></i> {{ total_count|intcomma }} వార్తలు</span>
+    </div>
+</div>
+
+<div class="row">
+    <!-- MAIN COLUMN -->
+    <div class="col-lg-8">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar-listing">
+            {% if subcategories %}
+            <div class="filter-tabs">
+                <a href="{{ category.get_absolute_url }}" class="filter-tab {% if not selected_subcategory %}active{% endif %}">
+                    అన్నీ
+                </a>
+                {% for sub in subcategories %}
+                <a href="?sub={{ sub.slug }}" class="filter-tab {% if selected_subcategory == sub %}active{% endif %}">
+                    {{ sub.name }}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div></div>
+            {% endif %}
+
+            <div class="sort-dropdown">
+                <label><i class="fas fa-sort"></i> Sort:</label>
+                <select onchange="window.location.href=this.value">
+                    <option value="?sort=latest" {% if sort_by == 'latest' %}selected{% endif %}>తాజావి</option>
+                    <option value="?sort=popular" {% if sort_by == 'popular' %}selected{% endif %}>పాపులర్</option>
+                    <option value="?sort=oldest" {% if sort_by == 'oldest' %}selected{% endif %}>పాతవి</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Featured Article (only on page 1, no filter) -->
+        {% if featured and not selected_subcategory and articles.number == 1 %}
+        <a href="{{ featured.get_absolute_url }}">
+            <div class="featured-article-card">
+                <div class="featured-article-img">
+                    {% if featured.featured_image %}
+                        <img src="{{ featured.featured_image.url }}" alt="{{ featured.title }}">
+                    {% endif %}
+                </div>
+                <div class="featured-article-body">
+                    <span class="featured-badge">⭐ ఫీచర్డ్</span>
+                    <h2 class="featured-article-title">{{ featured.title }}</h2>
+                    <p class="featured-article-desc">{{ featured.short_description|truncatechars:150 }}</p>
+                    <div class="featured-article-meta">
+                        <span><i class="far fa-user"></i> {{ featured.author.profile.full_name|default:featured.author.username }}</span>
+                        <span><i class="far fa-clock"></i> {{ featured.published_at|timesince }} క్రితం</span>
+                        <span><i class="far fa-eye"></i> {{ featured.view_count|intcomma }}</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endif %}
+
+        <!-- Articles Grid -->
+        {% if articles %}
+        <div class="row g-3">
+            {% for article in articles %}
+            <div class="col-md-6">
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="news-card">
+                        {% if article.featured_image %}
+                        <div class="news-card-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                            {% if article.video_url %}
+                                <div class="play-icon"><i class="fas fa-play"></i></div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        <div class="news-card-content">
+                            <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                            <div class="news-card-meta">
+                                <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if articles.has_other_pages %}
+        {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state-listing">
+            <i class="fas fa-newspaper"></i>
+            <h4>ఈ విభాగంలో ఇంకా వార్తలు లేవు</h4>
+            <p>త్వరలో కొత్త వార్తలు అందుబాటులో ఉంటాయి</p>
+            <a href="{% url 'news:home' %}" class="btn btn-danger">
+                <i class="fas fa-home me-1"></i> హోమ్‌కి తిరిగి వెళ్ళు
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="col-lg-4">
+
+        <!-- Sidebar Ad -->
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Related Categories -->
+        {% if related_categories %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-th-large"></i> ఇతర విభాగాలు
+            </h3>
+            <div class="d-flex flex-wrap gap-2">
+                {% for cat in related_categories %}
+                <a href="{{ cat.get_absolute_url }}"
+                   style="background: {{ cat.color }}15; color: {{ cat.color }}; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;">
+                    {% if cat.icon %}<i class="fas {{ cat.icon }}"></i>{% endif %} {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Newsletter -->
+        <div class="widget" style="background: linear-gradient(135deg, #1a1f3a, #2d3561); color: white;">
+            <h3 class="widget-title" style="color: white; border-bottom-color: var(--accent);">
+                <i class="fas fa-envelope"></i> న్యూస్‌లెటర్
+            </h3>
+            <p style="font-size: 13px; color: rgba(255,255,255,0.8);">తాజా వార్తలు మీ ఇమెయిల్‌కి!</p>
+            <form action="#" method="POST">
+                {% csrf_token %}
+                <div class="input-group">
+                    <input type="email" name="email" class="form-control" placeholder="ఇమెయిల్..." required>
+                    <button type="submit" class="btn btn-warning"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'frontend/base.html' %}
+
+{% block title %}మమ్మల్ని సంప్రదించండి - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>సంప్రదించండి</li>
+    </ol>
+</nav>
+
+<div class="listing-header">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            <i class="fas fa-envelope"></i>
+        </div>
+        <h1 class="listing-title">మమ్మల్ని సంప్రదించండి</h1>
+        <p class="listing-subtitle">మీ సందేహాలు, సలహాలు మాకు తెలియజేయండి</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Contact Form -->
+    <div class="col-lg-8">
+        <div class="article-container">
+            <h3 class="mb-3"><i class="fas fa-paper-plane text-primary-custom"></i> సందేశం పంపండి</h3>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">పేరు <span class="text-danger">*</span></label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<small class="text-danger">{{ form.name.errors.0 }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">ఇమెయిల్ <span class="text-danger">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<small class="text-danger">{{ form.email.errors.0 }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">ఫోన్</label>
+                        {{ form.phone }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">విషయం <span class="text-danger">*</span></label>
+                        {{ form.subject }}
+                        {% if form.subject.errors %}<small class="text-danger">{{ form.subject.errors.0 }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">సందేశం <span class="text-danger">*</span></label>
+                    {{ form.message }}
+                    {% if form.message.errors %}<small class="text-danger">{{ form.message.errors.0 }}</small>{% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-danger px-4 py-2">
+                    <i class="fas fa-paper-plane me-1"></i> సందేశం పంపండి
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contact Info -->
+    <div class="col-lg-4">
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-info-circle"></i> సంప్రదింపు వివరాలు
+            </h3>
+
+            <div class="mb-3 d-flex gap-2">
+                <i class="fas fa-map-marker-alt text-primary-custom" style="font-size: 18px; margin-top: 3px;"></i>
+                <div>
+                    <strong>చిరునామా</strong><br>
+                    <small>{{ request.site_settings.contact_address|default:"Hyderabad, Telangana" }}</small>
+                </div>
+            </div>
+
+            <div class="mb-3 d-flex gap-2">
+                <i class="fas fa-phone text-primary-custom" style="font-size: 18px; margin-top: 3px;"></i>
+                <div>
+                    <strong>ఫోన్</strong><br>
+                    <small><a href="tel:{{ request.site_settings.contact_phone }}">{{ request.site_settings.contact_phone|default:"+91 9876543210" }}</a></small>
+                </div>
+            </div>
+
+            <div class="mb-3 d-flex gap-2">
+                <i class="fas fa-envelope text-primary-custom" style="font-size: 18px; margin-top: 3px;"></i>
+                <div>
+                    <strong>ఇమెయిల్</strong><br>
+                    <small><a href="mailto:{{ request.site_settings.contact_email }}">{{ request.site_settings.contact_email|default:"info@teluguwebmedia.com" }}</a></small>
+                </div>
+            </div>
+
+            <hr>
+
+            <h6>మాతో connect అవ్వండి</h6>
+            <div class="d-flex gap-2 mt-2">
+                <a href="{{ request.site_settings.facebook_url|default:'#' }}" target="_blank" class="btn btn-sm btn-primary">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="{{ request.site_settings.twitter_url|default:'#' }}" target="_blank" class="btn btn-sm btn-dark">
+                    <i class="fab fa-x-twitter"></i>
+                </a>
+                <a href="{{ request.site_settings.youtube_url|default:'#' }}" target="_blank" class="btn btn-sm btn-danger">
+                    <i class="fab fa-youtube"></i>
+                </a>
+                <a href="{{ request.site_settings.instagram_url|default:'#' }}" target="_blank" class="btn btn-sm btn-warning">
+                    <i class="fab fa-instagram"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

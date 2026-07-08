@@ -1,0 +1,117 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_css %}
+<style>
+    .tabs-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+    .tab-link { padding: 10px 20px; color: var(--text-secondary); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab-link.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+    .tab-link:hover { color: var(--primary-color); }
+    .state-badge-ap { background: rgba(13, 110, 253, 0.15); color: #0d6efd; padding: 3px 10px; border-radius: 4px; font-weight: 600; }
+    .state-badge-ts { background: rgba(220, 53, 69, 0.15); color: #dc3545; padding: 3px 10px; border-radius: 4px; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-map-marker-alt me-2 text-primary-custom"></i> Districts</h1>
+        <p>Total: {{ total_count }} districts</p>
+    </div>
+    <a href="{% url 'categories:district_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> New District
+    </a>
+</div>
+
+<div class="tabs-nav">
+    <a href="{% url 'categories:category_list' %}" class="tab-link"><i class="fas fa-folder"></i> Categories</a>
+    <a href="{% url 'categories:subcategory_list' %}" class="tab-link"><i class="fas fa-folder-open"></i> Sub-Categories</a>
+    <a href="{% url 'categories:district_list' %}" class="tab-link active"><i class="fas fa-map-marker-alt"></i> Districts</a>
+    <a href="{% url 'categories:tag_list' %}" class="tab-link"><i class="fas fa-tags"></i> Tags</a>
+</div>
+
+<!-- Filters -->
+<form method="GET" style="background: var(--card-bg); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="🔍 Search districts...">
+        </div>
+        <div class="col-md-3">
+            <select name="state" class="form-select">
+                <option value="">All States</option>
+                {% for value, label in state_choices %}
+                    <option value="{{ value }}" {% if state_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-custom flex-grow-1">Filter</button>
+            <a href="{% url 'categories:district_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>District Name</th>
+                        <th>English Name</th>
+                        <th>State</th>
+                        <th>Articles</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for district in districts %}
+                    <tr>
+                        <td><strong>{{ district.name }}</strong></td>
+                        <td>{{ district.name_english }}</td>
+                        <td>
+                            {% if district.state == 'AP' %}
+                                <span class="state-badge-ap">{{ district.get_state_display }}</span>
+                            {% else %}
+                                <span class="state-badge-ts">{{ district.get_state_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td><i class="fas fa-newspaper text-muted"></i> {{ district.article_count }}</td>
+                        <td>
+                            {% if district.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'categories:district_edit' district.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form method="POST" action="{% url 'categories:district_delete' district.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Delete this district?');">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-map-marker-alt fa-3x text-muted mb-3"></i>
+                            <h5>No districts found</h5>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

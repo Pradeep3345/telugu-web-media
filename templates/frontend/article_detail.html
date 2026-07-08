@@ -1,0 +1,457 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+{% load telugu_tags %}
+{% load static %}
+
+{% block title %}{{ article.title }} - {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}{{ article.meta_description|default:article.short_description }}{% endblock %}
+{% block meta_keywords %}{{ article.meta_keywords }}{% endblock %}
+
+{% block og_title %}{{ article.title }}{% endblock %}
+{% block og_description %}{{ article.short_description }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_image %}{% if article.featured_image %}{{ request.scheme }}://{{ request.get_host }}{{ article.featured_image.url }}{% endif %}{% endblock %}
+
+{% block extra_css %}
+<!-- Article-specific Structured Data for Google -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": "{{ article.title|escapejs }}",
+    "description": "{{ article.short_description|escapejs }}",
+    "image": [
+        {% if article.featured_image %}"{{ request.scheme }}://{{ request.get_host }}{{ article.featured_image.url }}"{% endif %}
+    ],
+    "datePublished": "{{ article.published_at|date:'c' }}",
+    "dateModified": "{{ article.updated_at|date:'c' }}",
+    "author": {
+        "@type": "Person",
+        "name": "{{ article.author.profile.full_name|default:article.author.username|escapejs }}"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "{{ SITE_NAME }}",
+        "logo": {
+            "@type": "ImageObject",
+            "url": "{{ request.scheme }}://{{ request.get_host }}{% load static %}{% static 'images/logo.png' %}"
+        }
+    },
+    "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}{{ article.get_absolute_url }}"
+    },
+    "articleSection": "{{ article.category.name|escapejs }}",
+    "keywords": "{{ article.meta_keywords|default:'' }}"
+}
+</script>
+
+<!-- Breadcrumb Structured Data -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "హోమ్",
+            "item": "{{ request.scheme }}://{{ request.get_host }}/"
+        },
+        {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "{{ article.category.name|escapejs }}",
+            "item": "{{ request.scheme }}://{{ request.get_host }}{{ article.category.get_absolute_url }}"
+        },
+        {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "{{ article.title|escapejs }}"
+        }
+    ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+
+<!-- ============================================================
+     BREADCRUMB
+     ============================================================ -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li><a href="{{ article.category.get_absolute_url }}">{{ article.category.name }}</a></li>
+        {% if article.subcategory %}
+        <li><a href="#">{{ article.subcategory.name }}</a></li>
+        {% endif %}
+        <li>{{ article.title|truncatechars:50 }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <!-- ============================================================
+         STICKY SHARE SIDEBAR (Desktop)
+         ============================================================ -->
+    <div class="col-lg-1 d-none d-lg-block">
+        <div class="sticky-share">
+            <span class="sticky-share-label">Share</span>
+            <a href="https://wa.me/?text={{ article.title|urlencode }}%20{{ article_url|urlencode }}"
+               target="_blank" class="share-btn share-whatsapp" title="WhatsApp">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u={{ article_url|urlencode }}"
+               target="_blank" class="share-btn share-facebook" title="Facebook">
+                <i class="fab fa-facebook-f"></i>
+            </a>
+            <a href="https://twitter.com/intent/tweet?text={{ article.title|urlencode }}&url={{ article_url|urlencode }}"
+               target="_blank" class="share-btn share-twitter" title="Twitter">
+                <i class="fab fa-x-twitter"></i>
+            </a>
+            <a href="https://t.me/share/url?url={{ article_url|urlencode }}&text={{ article.title|urlencode }}"
+               target="_blank" class="share-btn share-telegram" title="Telegram">
+                <i class="fab fa-telegram"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MAIN ARTICLE CONTENT
+         ============================================================ -->
+    <div class="col-lg-8">
+        <article class="article-container">
+
+            <!-- Article Header -->
+            <header>
+                <a href="{{ article.category.get_absolute_url }}" class="article-category-tag"
+                   style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                    {% if article.category.icon %}<i class="fas {{ article.category.icon }}"></i>{% endif %}
+                    {{ article.category.name }}
+                </a>
+
+                <h1 class="article-title">{{ article.title }}</h1>
+
+                <p class="article-short-desc">{{ article.short_description }}</p>
+
+                <!-- Meta Info -->
+                <div class="article-meta-bar">
+                    <div class="article-author-info">
+                        {% comment %} <div class="article-author-details">
+                            <strong>{{ article.author.profile.full_name|default:article.author.username }}</strong>
+                            <small>{{ article.author.profile.designation|default:"Reporter" }}</small>
+                        </div> {% endcomment %}
+                    </div>
+
+                    <div class="article-meta-stats">
+                        <span><i class="far fa-calendar"></i> {{ article.published_at|date:"d M Y" }}</span>
+                        <span><i class="far fa-clock"></i> {{ article.reading_time }} నిమి. పఠనం</span>
+                        <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Featured Image -->
+            {% if article.featured_image %}
+            <div class="article-featured-image">
+                <img src="{{ article.featured_image.url }}" alt="{{ article.title }}">
+                {% if article.featured_image_caption %}
+                    <div class="article-image-caption">
+                        <i class="fas fa-camera"></i> {{ article.featured_image_caption }}
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Video Embed (if any) -->
+            {% if article.video_url %}
+            <div class="article-video-wrapper">
+                <iframe src="https://www.youtube.com/embed/{{ article.video_url|cut:'https://www.youtube.com/watch?v='|cut:'https://youtu.be/'|cut:'?'|slice:':11' }}"
+                        frameborder="0" allowfullscreen></iframe>
+            </div>
+            {% endif %}
+
+            <!-- Article Content -->
+            <div class="article-content">
+                {{ article.content|safe }}
+            </div>
+
+            <!-- Article Top Ad -->
+            {% if article_top_ads %}
+            <div class="my-4">
+                {% for ad in article_top_ads|slice:":1" %}
+                    {% include 'frontend/includes/ad_block.html' with ad=ad %}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Article Gallery -->
+            {% if article.gallery_images.all %}
+            <div class="article-gallery">
+                <h5 style="font-weight: 700; margin-bottom: 15px; color: var(--secondary);">
+                    <i class="fas fa-images" style="color: var(--primary);"></i> మరిన్ని ఫోటోలు
+                </h5>
+                <div class="article-gallery-grid">
+                    {% for img in article.gallery_images.all %}
+                    <div class="article-gallery-item" onclick="openLightbox('{{ img.image.url }}')">
+                        <img src="{{ img.image.url }}" alt="{{ img.caption }}" loading="lazy">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Tags -->
+            {% if article.tags.all %}
+            <div class="article-tags-section">
+                <div class="article-tags-title">
+                    <i class="fas fa-tags" style="color: var(--primary);"></i> ట్యాగ్‌లు:
+                </div>
+                <div class="article-tags">
+                    {% for tag in article.tags.all %}
+                        <a href="#" class="article-tag">#{{ tag.name }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Article Bottom Ad -->
+            {% if article_bottom_ads %}
+            <div class="my-4">
+                {% for ad in article_bottom_ads|slice:":1" %}
+                    {% include 'frontend/includes/ad_block.html' with ad=ad %}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Social Share Section -->
+            <div class="article-share-section">
+                <h5><i class="fas fa-share-alt"></i> ఈ వార్తని share చేయండి</h5>
+                <div class="share-buttons">
+                    <a href="https://wa.me/?text={{ article.title|urlencode }}%20{{ article_url|urlencode }}"
+                       target="_blank" class="share-btn share-whatsapp">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ article_url|urlencode }}"
+                       target="_blank" class="share-btn share-facebook">
+                        <i class="fab fa-facebook-f"></i> Facebook
+                    </a>
+                    <a href="https://twitter.com/intent/tweet?text={{ article.title|urlencode }}&url={{ article_url|urlencode }}"
+                       target="_blank" class="share-btn share-twitter">
+                        <i class="fab fa-x-twitter"></i> Twitter
+                    </a>
+                    <a href="https://t.me/share/url?url={{ article_url|urlencode }}&text={{ article.title|urlencode }}"
+                       target="_blank" class="share-btn share-telegram">
+                        <i class="fab fa-telegram"></i> Telegram
+                    </a>
+                    <a href="mailto:?subject={{ article.title|urlencode }}&body={{ article_url|urlencode }}"
+                       class="share-btn share-email">
+                        <i class="fas fa-envelope"></i> Email
+                    </a>
+                </div>
+            </div>
+
+            <!-- Previous/Next Article Navigation -->
+            <div class="article-nav">
+                {% if prev_article %}
+                <a href="{{ prev_article.get_absolute_url }}" class="article-nav-item prev">
+                    <div class="article-nav-label">
+                        <i class="fas fa-arrow-left"></i> మునుపటి వార్త
+                    </div>
+                    <div class="article-nav-title">{{ prev_article.title|truncatechars:80 }}</div>
+                </a>
+                {% else %}
+                <div></div>
+                {% endif %}
+
+                {% if next_article %}
+                <a href="{{ next_article.get_absolute_url }}" class="article-nav-item next">
+                    <div class="article-nav-label">
+                        తదుపరి వార్త <i class="fas fa-arrow-right"></i>
+                    </div>
+                    <div class="article-nav-title">{{ next_article.title|truncatechars:80 }}</div>
+                </a>
+                {% endif %}
+            </div>
+
+        </article>
+
+        <!-- Related Articles -->
+        {% if related_articles %}
+        <div class="related-articles-section">
+            <div class="category-section">
+                <div class="category-section-header" style="--cat-color: {{ article.category.color }};">
+                    <h2 class="category-section-title">
+                        <span class="category-section-icon" style="background: {{ article.category.color }};">
+                            <i class="fas fa-bookmark"></i>
+                        </span>
+                        మరిన్ని {{ article.category.name }} వార్తలు
+                    </h2>
+                </div>
+
+                <div class="row g-3">
+                    {% for rel in related_articles %}
+                    <div class="col-md-6">
+                        <a href="{{ rel.get_absolute_url }}">
+                            <div class="news-card">
+                                {% if rel.featured_image %}
+                                <div class="news-card-img" style="height: 180px;">
+                                    <img src="{{ rel.featured_image.url }}" alt="" loading="lazy">
+                                </div>
+                                {% endif %}
+                                <div class="news-card-content">
+                                    <h4 class="news-card-title" style="font-size: 15px;">
+                                        {{ rel.title|truncatechars:90 }}
+                                    </h4>
+                                    <div class="news-card-meta">
+                                        <span><i class="far fa-clock"></i> {{ rel.published_at|timesince }} క్రితం</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ============================================================
+         SIDEBAR
+         ============================================================ -->
+    <div class="col-lg-3">
+
+        <!-- Article Sidebar Ad -->
+        {% if article_sidebar_ads %}
+            {% for ad in article_sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% elif sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Popular Articles -->
+        {% if popular_articles %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-fire"></i> ఎక్కువగా చదివినవి
+            </h3>
+            {% for art in popular_articles %}
+            <a href="{{ art.get_absolute_url }}">
+                <div class="trending-item">
+                    <div class="trending-rank">0{{ forloop.counter }}</div>
+                    <div class="trending-content">
+                        <div class="trending-title">{{ art.title|truncatechars:70 }}</div>
+                        <div class="trending-meta">
+                            <i class="far fa-eye"></i> {{ art.view_count|intcomma }} views
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- More from Author -->
+        {% if author_articles %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-user-edit"></i> {{ article.author.profile.full_name|default:article.author.username }} వ్రాసినవి
+            </h3>
+            {% for art in author_articles %}
+            <a href="{{ art.get_absolute_url }}">
+                <div class="news-card-compact">
+                    {% if art.featured_image %}
+                    <div class="news-card-compact-img">
+                        <img src="{{ art.featured_image.url }}" alt="" loading="lazy">
+                    </div>
+                    {% endif %}
+                    <div class="news-card-compact-content">
+                        <h6 class="news-card-compact-title">{{ art.title|truncatechars:55 }}</h6>
+                        <div class="news-card-compact-meta">
+                            <i class="far fa-clock"></i> {{ art.published_at|timesince }} క్రితం
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Bottom Sidebar Ad -->
+        {% if sidebar_bottom_ads %}
+            {% for ad in sidebar_bottom_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- ============================================================
+     MOBILE SHARE BAR (Fixed Bottom)
+     ============================================================ -->
+<div class="mobile-share-bar">
+    <a href="https://wa.me/?text={{ article.title|urlencode }}%20{{ article_url|urlencode }}"
+       target="_blank" class="share-btn share-whatsapp">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u={{ article_url|urlencode }}"
+       target="_blank" class="share-btn share-facebook">
+        <i class="fab fa-facebook-f"></i>
+    </a>
+    <a href="https://twitter.com/intent/tweet?text={{ article.title|urlencode }}&url={{ article_url|urlencode }}"
+       target="_blank" class="share-btn share-twitter">
+        <i class="fab fa-x-twitter"></i>
+    </a>
+    <a href="https://t.me/share/url?url={{ article_url|urlencode }}&text={{ article.title|urlencode }}"
+       target="_blank" class="share-btn share-telegram">
+        <i class="fab fa-telegram"></i>
+    </a>
+</div>
+
+<!-- ============================================================
+     LIGHTBOX MODAL
+     ============================================================ -->
+<div id="lightbox" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+     background:rgba(0,0,0,0.95); z-index:9999; justify-content:center; align-items:center; padding:20px;">
+    <span onclick="closeLightbox()" style="position:absolute; top:20px; right:30px; color:white;
+          font-size:40px; cursor:pointer; line-height:1;">&times;</span>
+    <img id="lightboxImg" src="" style="max-width:100%; max-height:90vh; border-radius:8px;">
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ============================================================
+    // LIGHTBOX
+    // ============================================================
+    function openLightbox(src) {
+        document.getElementById('lightboxImg').src = src;
+        document.getElementById('lightbox').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    // Close lightbox on click outside image
+    document.getElementById('lightbox').addEventListener('click', function(e) {
+        if (e.target.id === 'lightbox') {
+            closeLightbox();
+        }
+    });
+
+    // Close lightbox on ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeLightbox();
+    });
+</script>
+{% endblock %}

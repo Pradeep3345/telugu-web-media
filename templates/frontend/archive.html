@@ -1,0 +1,96 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li><a href="{% url 'news:archive' %}">ఆర్కైవ్</a></li>
+        {% if year %}<li>{{ year }}</li>{% endif %}
+        {% if month %}<li>Month {{ month }}</li>{% endif %}
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="listing-header">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            <i class="fas fa-archive"></i>
+        </div>
+        <h1 class="listing-title">{{ page_title }}</h1>
+        <p class="listing-subtitle">పాత వార్తలను తేదీల ఆధారంగా చూడండి</p>
+        <span class="listing-count-badge"><i class="fas fa-newspaper"></i> {{ total_count|intcomma }} వార్తలు</span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        {% if articles %}
+        <div class="row g-3">
+            {% for article in articles %}
+            <div class="col-md-6">
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="news-card">
+                        {% if article.featured_image %}
+                        <div class="news-card-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="news-card-content">
+                            <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                            <div class="news-card-meta">
+                                <span><i class="far fa-calendar"></i> {{ article.published_at|date:"d M Y" }}</span>
+                                <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if articles.has_other_pages %}
+        {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state-listing">
+            <i class="fas fa-archive"></i>
+            <h4>ఈ తేదీ కోసం వార్తలు లేవు</h4>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-calendar"></i> సంవత్సరాలు
+            </h3>
+            <ul style="list-style: none; padding: 0;">
+                {% for y in available_years %}
+                <li style="padding: 8px 0; border-bottom: 1px solid #f0f0f0;">
+                    <a href="{% url 'news:archive_year' y %}" style="display: flex; justify-content: space-between;">
+                        <span><i class="far fa-calendar-alt"></i> {{ y }}</span>
+                        <span class="badge bg-secondary">→</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

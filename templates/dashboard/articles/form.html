@@ -1,0 +1,457 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-tagsinput@0.8.0/dist/bootstrap-tagsinput.css" rel="stylesheet">
+<style>
+    .form-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .form-section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--primary-color);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .featured-image-preview {
+        max-width: 300px;
+        max-height: 200px;
+        border-radius: 8px;
+        margin-top: 10px;
+        border: 2px solid var(--border-color);
+    }
+    .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    .gallery-item {
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 2px solid var(--border-color);
+    }
+    .gallery-item img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        display: block;
+    }
+    .gallery-item .delete-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        border: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .gallery-item .delete-btn:hover {
+        background: #dc3545;
+    }
+    .toggle-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 15px;
+        background: var(--body-bg);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .toggle-card:hover {
+        background: var(--border-color);
+    }
+    .toggle-card .form-check-input {
+        margin: 0;
+    }
+    .toggle-card-icon {
+        width: 35px;
+        height: 35px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    .form-label {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+    }
+    .form-label .required {
+        color: #dc3545;
+    }
+    .bootstrap-tagsinput {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+    }
+    .bootstrap-tagsinput .tag {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        padding: 4px 10px;
+        border-radius: 4px;
+        margin: 2px;
+        display: inline-block;
+        font-size: 13px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>
+            <i class="fas fa-{% if is_edit %}edit{% else %}plus-circle{% endif %} me-2 text-primary-custom"></i>
+            {% if is_edit %}Edit Article{% else %}New Article{% endif %}
+        </h1>
+        <p>{% if is_edit %}Editing: {{ article.title|truncatechars:60 }}{% else %}Create a new news article{% endif %}</p>
+    </div>
+    <a href="{% url 'news:article_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Articles
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="articleForm">
+    {% csrf_token %}
+
+    <div class="row">
+        <!-- ============================================================
+             LEFT COLUMN - Main Content
+             ============================================================ -->
+        <div class="col-lg-8">
+
+            <!-- Title & Description -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-heading"></i> Article Content
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Title <span class="required">*</span></label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <small class="text-danger">{{ form.title.errors.0 }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Short Description <span class="required">*</span></label>
+                    {{ form.short_description }}
+                    <small class="text-muted">This will appear in article listings and previews.</small>
+                    {% if form.short_description.errors %}
+                        <small class="text-danger d-block">{{ form.short_description.errors.0 }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Content <span class="required">*</span></label>
+                    {{ form.content }}
+                    {% if form.content.errors %}
+                        <small class="text-danger">{{ form.content.errors.0 }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Featured Image -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-image"></i> Featured Image
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Image {% if not is_edit %}<span class="required">*</span>{% endif %}
+                    </label>
+                    {{ form.featured_image }}
+                    <small class="text-muted">Recommended size: 1200×675px (16:9). Max 5MB.</small>
+                    {% if form.featured_image.errors %}
+                        <small class="text-danger d-block">{{ form.featured_image.errors.0 }}</small>
+                    {% endif %}
+
+                    {% if article.featured_image %}
+                    <div class="mt-3">
+                        <img src="{{ article.featured_image.url }}" class="featured-image-preview" id="featuredPreview">
+                    </div>
+                    {% else %}
+                    <img src="" class="featured-image-preview" id="featuredPreview" style="display: none;">
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Image Caption</label>
+                    {{ form.featured_image_caption }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Video URL (Optional)</label>
+                    {{ form.video_url }}
+                    <small class="text-muted">YouTube URL to embed in article.</small>
+                </div>
+            </div>
+
+            <!-- Additional Images -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-images"></i> Additional Images (Gallery)
+                </h5>
+
+                <input type="file" name="gallery_images" class="form-control" multiple accept="image/*">
+                <small class="text-muted">Select multiple images to add to the article gallery.</small>
+
+                {% if article and article.gallery_images.all %}
+                <div class="gallery-grid">
+                    {% for img in article.gallery_images.all %}
+                    <div class="gallery-item" id="gallery-{{ img.id }}">
+                        <img src="{{ img.image.url }}" alt="">
+                        <button type="button" class="delete-btn"
+                                onclick="deleteGalleryImage({{ img.id }})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- SEO Section -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-search"></i> SEO Settings
+                    <small class="text-muted ms-auto" style="font-size: 12px; font-weight: 400;">(Optional)</small>
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Title</label>
+                    {{ form.meta_title }}
+                    <small class="text-muted">Leave blank to use article title.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Description</label>
+                    {{ form.meta_description }}
+                    <small class="text-muted">Description for search engines (max 300 characters).</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Keywords</label>
+                    {{ form.meta_keywords }}
+                    <small class="text-muted">Comma-separated keywords for SEO.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             RIGHT COLUMN - Settings
+             ============================================================ -->
+        <div class="col-lg-4">
+
+            <!-- Publish Settings -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-paper-plane"></i> Publish
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Status <span class="required">*</span></label>
+                    {{ form.status }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Publish Date & Time</label>
+                    {{ form.published_at }}
+                    <small class="text-muted">Set future date to schedule publishing.</small>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" name="save" class="btn btn-primary-custom">
+                        <i class="fas fa-save me-1"></i>
+                        {% if is_edit %}Update Article{% else %}Save Article{% endif %}
+                    </button>
+                    <button type="submit" name="save_and_continue" class="btn btn-outline-primary">
+                        <i class="fas fa-check me-1"></i> Save & Continue Editing
+                    </button>
+                </div>
+            </div>
+
+            <!-- Flags -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-flag"></i> Display Flags
+                </h5>
+
+                <label class="toggle-card">
+                    {{ form.is_featured }}
+                    <div class="toggle-card-icon" style="background: rgba(255, 193, 7, 0.15); color: #ffc107;">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600;">Featured</div>
+                        <small class="text-muted">Show on homepage featured section</small>
+                    </div>
+                </label>
+
+                <label class="toggle-card">
+                    {{ form.is_breaking }}
+                    <div class="toggle-card-icon" style="background: rgba(220, 53, 69, 0.15); color: #dc3545;">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600;">Breaking News</div>
+                        <small class="text-muted">Show in breaking news ticker</small>
+                    </div>
+                </label>
+
+                <label class="toggle-card">
+                    {{ form.is_trending }}
+                    <div class="toggle-card-icon" style="background: rgba(253, 126, 20, 0.15); color: #fd7e14;">
+                        <i class="fas fa-fire"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600;">Trending</div>
+                        <small class="text-muted">Mark as trending article</small>
+                    </div>
+                </label>
+
+                <label class="toggle-card">
+                    {{ form.allow_comments }}
+                    <div class="toggle-card-icon" style="background: rgba(13, 110, 253, 0.15); color: #0d6efd;">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600;">Allow Comments</div>
+                        <small class="text-muted">Enable user comments</small>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Categorization -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-folder"></i> Category & Tags
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Category <span class="required">*</span></label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <small class="text-danger">{{ form.category.errors.0 }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Sub-Category</label>
+                    {{ form.subcategory }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">District</label>
+                    {{ form.district }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Tags</label>
+                    {{ form.tags_input }}
+                    <small class="text-muted">Separate with commas. Press enter to add.</small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap-tagsinput@0.8.0/dist/bootstrap-tagsinput.min.js"></script>
+
+<script>
+    // ============================================================
+    // FEATURED IMAGE PREVIEW
+    // ============================================================
+    const featuredInput = document.querySelector('input[name="featured_image"]');
+    const featuredPreview = document.getElementById('featuredPreview');
+
+    if (featuredInput) {
+        featuredInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    featuredPreview.src = e.target.result;
+                    featuredPreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // ============================================================
+    // CATEGORY → SUBCATEGORY DYNAMIC LOAD
+    // ============================================================
+    const categorySelect = document.querySelector('select[name="category"]');
+    const subcategorySelect = document.querySelector('select[name="subcategory"]');
+
+    if (categorySelect) {
+        categorySelect.addEventListener('change', function() {
+            const categoryId = this.value;
+            if (!categoryId) {
+                subcategorySelect.innerHTML = '<option value="">-- Select Sub-Category (Optional) --</option>';
+                return;
+            }
+
+            fetch(`/dashboard/articles/get-subcategories/?category_id=${categoryId}`)
+                .then(r => r.json())
+                .then(data => {
+                    let html = '<option value="">-- Select Sub-Category (Optional) --</option>';
+                    data.subcategories.forEach(sub => {
+                        html += `<option value="${sub.id}">${sub.name}</option>`;
+                    });
+                    subcategorySelect.innerHTML = html;
+                });
+        });
+    }
+
+    // ============================================================
+    // DELETE GALLERY IMAGE
+    // ============================================================
+    function deleteGalleryImage(imageId) {
+        if (!confirm('Delete this image?')) return;
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch(`/dashboard/articles/gallery-image/${imageId}/delete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById(`gallery-${imageId}`).remove();
+            } else {
+                alert('Failed to delete image');
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-bolt me-2 text-primary-custom"></i> Breaking News</h1>
+        <p>Manage breaking news ticker entries</p>
+    </div>
+    <a href="{% url 'news:breaking_news_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> Add Breaking News
+    </a>
+</div>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Text</th>
+                        <th>Status</th>
+                        <th>Expires</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bn in breaking_news %}
+                    <tr>
+                        <td>{{ bn.order }}</td>
+                        <td>
+                            <strong>{{ bn.text|truncatechars:80 }}</strong>
+                            {% if bn.article %}
+                                <br><small class="text-muted">
+                                    <i class="fas fa-link"></i> Linked to: {{ bn.article.title|truncatechars:50 }}
+                                </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if bn.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                            {% if bn.is_expired %}
+                                <span class="badge bg-danger">Expired</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if bn.expires_at %}
+                                <small>{{ bn.expires_at|date:"d M Y H:i" }}</small>
+                            {% else %}
+                                <small class="text-muted">Never</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ bn.created_at|timesince }} ago</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'news:breaking_news_edit' bn.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form method="POST" action="{% url 'news:breaking_news_delete' bn.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Delete this breaking news?');">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-bolt fa-3x text-muted mb-3"></i>
+                            <h5>No breaking news yet</h5>
+                            <p class="text-muted">Add breaking news to display in the ticker.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

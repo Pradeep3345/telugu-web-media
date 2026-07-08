@@ -1,0 +1,474 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block content %}
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="page-header">
+    <div>
+        <h1>
+            <i class="fas fa-tachometer-alt me-2 text-primary-custom"></i>
+            Welcome back, {{ request.user.profile.full_name|default:request.user.username }}! 👋
+        </h1>
+        <p>Here's what's happening with your news portal today.</p>
+    </div>
+    <div>
+        <a href="{% url 'news:article_create' %}" class="btn btn-primary-custom">
+            <i class="fas fa-plus me-1"></i> New Article
+        </a>
+    </div>
+</div>
+
+<!-- ============================================================
+     STATS CARDS (FIRST ROW)
+     ============================================================ -->
+<div class="row g-3 mb-2">
+    <!-- Total Articles -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #dc3545; --icon-bg: rgba(220, 53, 69, 0.1); --icon-color: #dc3545;">
+            <div class="stats-card-icon">
+                <i class="fas fa-newspaper"></i>
+            </div>
+            <div class="stats-card-label">Total Articles</div>
+            <div class="stats-card-value">{{ stats.total_articles|intcomma }}</div>
+            <div class="stats-card-trend">
+                <i class="fas fa-check-circle text-success"></i>
+                {{ stats.published_articles|intcomma }} published
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Articles -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #198754; --icon-bg: rgba(25, 135, 84, 0.1); --icon-color: #198754;">
+            <div class="stats-card-icon">
+                <i class="fas fa-calendar-day"></i>
+            </div>
+            <div class="stats-card-label">Today's Articles</div>
+            <div class="stats-card-value">{{ stats.today_articles|intcomma }}</div>
+            <div class="stats-card-trend">
+                <i class="fas fa-arrow-up trend-up"></i>
+                {{ stats.this_week_articles }} this week
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Views -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #0d6efd; --icon-bg: rgba(13, 110, 253, 0.1); --icon-color: #0d6efd;">
+            <div class="stats-card-icon">
+                <i class="fas fa-eye"></i>
+            </div>
+            <div class="stats-card-label">Total Views</div>
+            <div class="stats-card-value">{{ stats.total_views|intcomma }}</div>
+            <div class="stats-card-trend">
+                <i class="fas fa-chart-line"></i> All time views
+            </div>
+        </div>
+    </div>
+
+    <!-- Drafts -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #ffc107; --icon-bg: rgba(255, 193, 7, 0.1); --icon-color: #ffc107;">
+            <div class="stats-card-icon">
+                <i class="fas fa-edit"></i>
+            </div>
+            <div class="stats-card-label">Draft Articles</div>
+            <div class="stats-card-value">{{ stats.draft_articles|intcomma }}</div>
+            <div class="stats-card-trend">
+                <i class="fas fa-clock"></i> Pending publication
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     STATS CARDS (SECOND ROW - ADMIN ONLY)
+     ============================================================ -->
+{% if is_admin %}
+<div class="row g-3 mb-4">
+    <!-- Categories -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #6f42c1; --icon-bg: rgba(111, 66, 193, 0.1); --icon-color: #6f42c1;">
+            <div class="stats-card-icon">
+                <i class="fas fa-folder"></i>
+            </div>
+            <div class="stats-card-label">Categories</div>
+            <div class="stats-card-value">{{ stats.total_categories }}</div>
+            <div class="stats-card-trend"><i class="fas fa-check"></i> Active categories</div>
+        </div>
+    </div>
+
+    <!-- Users -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #20c997; --icon-bg: rgba(32, 201, 151, 0.1); --icon-color: #20c997;">
+            <div class="stats-card-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stats-card-label">Total Users</div>
+            <div class="stats-card-value">{{ stats.total_users }}</div>
+            <div class="stats-card-trend"><i class="fas fa-user-check"></i> Active accounts</div>
+        </div>
+    </div>
+
+    <!-- Ads -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #fd7e14; --icon-bg: rgba(253, 126, 20, 0.1); --icon-color: #fd7e14;">
+            <div class="stats-card-icon">
+                <i class="fas fa-bullhorn"></i>
+            </div>
+            <div class="stats-card-label">Active Ads</div>
+            <div class="stats-card-value">{{ stats.total_ads }}</div>
+            <div class="stats-card-trend"><i class="fas fa-ad"></i> Running campaigns</div>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stats-card" style="--card-color: #d63384; --icon-bg: rgba(214, 51, 132, 0.1); --icon-color: #d63384;">
+            <div class="stats-card-icon">
+                <i class="fas fa-envelope"></i>
+            </div>
+            <div class="stats-card-label">Unread Messages</div>
+            <div class="stats-card-value">{{ stats.unread_messages }}</div>
+            <div class="stats-card-trend"><i class="fas fa-inbox"></i> Need response</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ============================================================
+     QUICK ACTIONS
+     ============================================================ -->
+<div class="dashboard-card">
+    <div class="dashboard-card-header">
+        <h5><i class="fas fa-bolt me-2"></i> Quick Actions</h5>
+    </div>
+    <div class="dashboard-card-body">
+        <div class="row g-3">
+            <div class="col-md-2 col-6">
+                <a href="{% url 'news:article_create' %}" class="quick-action">
+                    <i class="fas fa-plus-circle"></i>
+                    <h6>New Article</h6>
+                </a>
+            </div>
+            <div class="col-md-2 col-6">
+                <a href="{% url 'news:breaking_news_create' %}" class="quick-action">
+                    <i class="fas fa-bolt"></i>
+                    <h6>Breaking News</h6>
+                </a>
+            </div>
+            <div class="col-md-2 col-6">
+                <a href="#" class="quick-action">
+                    <i class="fas fa-images"></i>
+                    <h6>Photo Gallery</h6>
+                </a>
+            </div>
+            <div class="col-md-2 col-6">
+                <a href="#" class="quick-action">
+                    <i class="fas fa-video"></i>
+                    <h6>Add Video</h6>
+                </a>
+            </div>
+            {% if is_admin %}
+            <div class="col-md-2 col-6">
+                <a href="{% url 'advertisements:ad_create' %}" class="quick-action">
+                    <i class="fas fa-bullhorn"></i>
+                    <h6>New Ad</h6>
+                </a>
+            </div>
+            <div class="col-md-2 col-6">
+                <a href="{% url 'accounts:user_create' %}" class="quick-action">
+                    <i class="fas fa-user-plus"></i>
+                    <h6>Add User</h6>
+                </a>
+            </div>
+            {% endif %}
+            <div class="col-md-2 col-6">
+                <form method="POST" action="{% url 'dashboard:clear_cache' %}" style="display:inline; width:100%;">
+                    {% csrf_token %}
+                    <button type="submit" class="quick-action border-0 bg-white w-100"
+                            onclick="return confirm('Clear all cached pages? Site will load fresh data.');">
+                        <i class="fas fa-broom"></i>
+                        <h6>Clear Cache</h6>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     CHARTS ROW
+     ============================================================ -->
+<div class="row g-3">
+    <!-- Articles Published Trend -->
+    <div class="col-lg-8">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-chart-line me-2"></i> Articles Published (Last 30 Days)</h5>
+                <span class="badge bg-light text-dark">Last 30 days</span>
+            </div>
+            <div class="dashboard-card-body">
+                <div style="height: 300px;">
+                    <canvas id="articlesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Distribution -->
+    <div class="col-lg-4">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-chart-pie me-2"></i> Articles by Category</h5>
+            </div>
+            <div class="dashboard-card-body">
+                <div style="height: 300px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SECOND CHARTS ROW + ACTIVITY
+     ============================================================ -->
+<div class="row g-3">
+    <!-- Views Chart -->
+    <div class="col-lg-6">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-eye me-2"></i> Page Views (Last 7 Days)</h5>
+            </div>
+            <div class="dashboard-card-body">
+                <div style="height: 250px;">
+                    <canvas id="viewsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-lg-6">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-history me-2"></i> Recent Activity</h5>
+                {% if is_admin %}
+                <a href="{% url 'accounts:activity_logs' %}" class="text-primary-custom text-decoration-none small">
+                    View All <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+                {% endif %}
+            </div>
+            <div class="dashboard-card-body" style="max-height: 280px; overflow-y: auto;">
+                {% if recent_activities %}
+                    {% for activity in recent_activities %}
+                    <div class="activity-item">
+                        <div class="activity-icon
+                            {% if activity.action == 'login' %}bg-success-subtle text-success
+                            {% elif activity.action == 'logout' %}bg-secondary-subtle text-secondary
+                            {% elif activity.action == 'create' %}bg-primary-subtle text-primary
+                            {% elif activity.action == 'update' %}bg-warning-subtle text-warning
+                            {% elif activity.action == 'delete' %}bg-danger-subtle text-danger
+                            {% else %}bg-info-subtle text-info
+                            {% endif %}">
+                            <i class="fas fa-
+                                {% if activity.action == 'login' %}sign-in-alt
+                                {% elif activity.action == 'logout' %}sign-out-alt
+                                {% elif activity.action == 'create' %}plus
+                                {% elif activity.action == 'update' %}edit
+                                {% elif activity.action == 'delete' %}trash
+                                {% else %}info-circle
+                                {% endif %}"></i>
+                        </div>
+                        <div class="activity-content">
+                            <p class="activity-text">
+                                <strong>{{ activity.user.username|default:"System" }}</strong>
+                                {{ activity.description }}
+                            </p>
+                            <div class="activity-time">
+                                <i class="far fa-clock"></i> {{ activity.created_at|timesince }} ago
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No recent activity</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     RECENT ARTICLES TABLE
+     ============================================================ -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-newspaper me-2"></i> Recent Articles</h5>
+                <a href="{% url 'news:article_list' %}" class="text-primary-custom text-decoration-none small">
+                    View All <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="dashboard-card-body p-0">
+                {% if recent_articles %}
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Views</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for article in recent_articles %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if article.featured_image %}
+                                        <img src="{{ article.featured_image.url }}"
+                                             alt="" class="article-thumb me-2">
+                                        {% else %}
+                                        <div class="article-thumb me-2 bg-light d-flex align-items-center justify-content-center">
+                                            <i class="fas fa-image text-muted"></i>
+                                        </div>
+                                        {% endif %}
+                                        <div>
+                                            <div style="font-weight: 600; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                {{ article.title }}
+                                            </div>
+                                            <small class="text-muted">
+                                                by {{ article.author.username|default:"Unknown" }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                        {{ article.category.name }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ article.status }}">
+                                        {{ article.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <i class="fas fa-eye text-muted"></i> {{ article.view_count|intcomma }}
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ article.created_at|timesince }} ago</small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-newspaper"></i>
+                    <p>No articles yet. Create your first article!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Articles Widget -->
+    <div class="col-lg-4">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-fire me-2 text-danger"></i> Top Articles</h5>
+            </div>
+            <div class="dashboard-card-body">
+                {% if top_articles %}
+                    {% for article in top_articles %}
+                    <div class="d-flex mb-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="me-2" style="font-size: 20px; font-weight: 700; color: var(--primary-color); width: 30px;">
+                            #{{ forloop.counter }}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-size: 13px; font-weight: 500; line-height: 1.3;">
+                                {{ article.title|truncatechars:60 }}
+                            </div>
+                            <div class="mt-1">
+                                <small class="text-muted">
+                                    <i class="fas fa-eye"></i> {{ article.view_count|intcomma }} views
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-fire"></i>
+                        <p>No top articles yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     TOP AUTHORS (ADMIN ONLY)
+     ============================================================ -->
+{% if is_admin and top_authors %}
+<div class="dashboard-card">
+    <div class="dashboard-card-header">
+        <h5><i class="fas fa-trophy me-2 text-warning"></i> Top Authors</h5>
+    </div>
+    <div class="dashboard-card-body">
+        <div class="row g-3">
+            {% for author in top_authors %}
+            <div class="col-md-{% if forloop.counter == 1 %}12{% else %}3{% endif %}">
+                <div class="d-flex align-items-center p-3 rounded" style="background: var(--body-bg);">
+                    {% if author.profile.profile_image %}
+                        <img src="{{ author.profile.profile_image.url }}" class="rounded-circle me-3"
+                             style="width: 50px; height: 50px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle me-3 d-flex align-items-center justify-content-center"
+                             style="width: 50px; height: 50px; background: linear-gradient(135deg, #dc3545, #c82333); color: white; font-weight: 600;">
+                            {{ author.profile.full_name|first|upper|default:author.username|first|upper }}
+                        </div>
+                    {% endif %}
+                    <div>
+                        <div style="font-weight: 600;">{{ author.profile.full_name|default:author.username }}</div>
+                        <small class="text-muted">
+                            <i class="fas fa-newspaper"></i> {{ author.published_count }} articles |
+                            <i class="fas fa-eye"></i> {{ author.total_views|default:0|intcomma }} views
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize all charts with data from Django
+    document.addEventListener('DOMContentLoaded', function () {
+        const articlesData = {{ articles_chart_data|safe }};
+        const categoryData = {{ category_chart_data|safe }};
+        const viewsData = {{ views_chart_data|safe }};
+
+        initDashboardCharts(articlesData, categoryData, viewsData);
+    });
+</script>
+{% endblock %}

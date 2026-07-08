@@ -1,0 +1,309 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js">
+<style>
+    .category-row {
+        cursor: move;
+        transition: background 0.2s;
+    }
+    .category-row:hover {
+        background: var(--body-bg);
+    }
+    .category-row.dragging {
+        opacity: 0.5;
+    }
+    .drag-handle {
+        cursor: grab;
+        color: var(--text-secondary);
+        padding: 5px;
+    }
+    .drag-handle:active {
+        cursor: grabbing;
+    }
+    .color-swatch {
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        display: inline-block;
+        vertical-align: middle;
+        border: 2px solid white;
+        box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .category-icon {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+    }
+    .toggle-btn {
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 20px;
+        padding: 4px;
+    }
+    .filter-bar {
+        background: var(--card-bg);
+        padding: 15px 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .tabs-nav {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 0;
+    }
+    .tab-link {
+        padding: 10px 20px;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 600;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        transition: all 0.2s;
+    }
+    .tab-link:hover {
+        color: var(--primary-color);
+    }
+    .tab-link.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-folder me-2 text-primary-custom"></i> Categories</h1>
+        <p>Drag rows to reorder • Total: {{ total_count }} categories</p>
+    </div>
+    <a href="{% url 'categories:category_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> New Category
+    </a>
+</div>
+
+<!-- Tabs Navigation -->
+<div class="tabs-nav">
+    <a href="{% url 'categories:category_list' %}" class="tab-link active">
+        <i class="fas fa-folder"></i> Categories
+    </a>
+    <a href="{% url 'categories:subcategory_list' %}" class="tab-link">
+        <i class="fas fa-folder-open"></i> Sub-Categories
+    </a>
+    <a href="{% url 'categories:district_list' %}" class="tab-link">
+        <i class="fas fa-map-marker-alt"></i> Districts
+    </a>
+    <a href="{% url 'categories:tag_list' %}" class="tab-link">
+        <i class="fas fa-tags"></i> Tags
+    </a>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="filter-bar">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="🔍 Search categories...">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-custom flex-grow-1">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            <a href="{% url 'categories:category_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th width="40"></th>
+                        <th width="60">Order</th>
+                        <th>Category</th>
+                        <th>Color</th>
+                        <th>Articles</th>
+                        <th>In Menu</th>
+                        <th>On Homepage</th>
+                        <th>Status</th>
+                        <th width="120">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="categoryTable">
+                    {% for cat in categories %}
+                    <tr class="category-row" data-id="{{ cat.id }}">
+                        <td>
+                            <span class="drag-handle"><i class="fas fa-grip-vertical"></i></span>
+                        </td>
+                        <td>
+                            <strong>{{ cat.order }}</strong>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="category-icon me-2" style="background: {{ cat.color }};">
+                                    {% if cat.icon %}
+                                        <i class="fas {{ cat.icon }}"></i>
+                                    {% else %}
+                                        <i class="fas fa-folder"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <strong>{{ cat.name }}</strong><br>
+                                    <small class="text-muted">{{ cat.name_english }} • /{{ cat.slug }}/</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="color-swatch" style="background: {{ cat.color }};"></span>
+                            <small class="text-muted">{{ cat.color }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ cat.published_articles }} published</span><br>
+                            <small class="text-muted">{{ cat.total_articles }} total</small>
+                        </td>
+                        <td>
+                            <button class="toggle-btn cat-toggle" data-id="{{ cat.id }}" data-field="show_in_menu">
+                                {% if cat.show_in_menu %}
+                                    <i class="fas fa-toggle-on text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-toggle-off text-secondary"></i>
+                                {% endif %}
+                            </button>
+                        </td>
+                        <td>
+                            <button class="toggle-btn cat-toggle" data-id="{{ cat.id }}" data-field="show_on_homepage">
+                                {% if cat.show_on_homepage %}
+                                    <i class="fas fa-toggle-on text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-toggle-off text-secondary"></i>
+                                {% endif %}
+                            </button>
+                        </td>
+                        <td>
+                            <button class="toggle-btn cat-toggle" data-id="{{ cat.id }}" data-field="is_active">
+                                {% if cat.is_active %}
+                                    <i class="fas fa-toggle-on text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-toggle-off text-secondary"></i>
+                                {% endif %}
+                            </button>
+                        </td>
+                        <td>
+                            <a href="{% url 'categories:category_edit' cat.id %}"
+                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'categories:category_delete' cat.id %}"
+                               class="btn btn-sm btn-outline-danger" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="fas fa-folder fa-3x text-muted mb-3"></i>
+                            <h5>No categories found</h5>
+                            <a href="{% url 'categories:category_create' %}" class="btn btn-primary-custom mt-2">
+                                <i class="fas fa-plus me-1"></i> Create First Category
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+    // Drag-and-drop reordering
+    const tbody = document.getElementById('categoryTable');
+    const csrfToken = '{{ csrf_token }}';
+
+    if (tbody) {
+        Sortable.create(tbody, {
+            handle: '.drag-handle',
+            animation: 150,
+            onEnd: function() {
+                const order = Array.from(tbody.querySelectorAll('tr')).map(
+                    tr => parseInt(tr.dataset.id)
+                );
+
+                fetch('{% url "categories:category_reorder" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: JSON.stringify({ order: order })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update order numbers in UI
+                        tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                            const orderCell = tr.querySelector('td:nth-child(2) strong');
+                            if (orderCell) orderCell.textContent = idx + 1;
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    // Toggle buttons
+    document.querySelectorAll('.cat-toggle').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const catId = this.dataset.id;
+            const field = this.dataset.field;
+            const icon = this.querySelector('i');
+
+            fetch(`/dashboard/categories/${catId}/toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `field=${field}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.new_value) {
+                        icon.className = 'fas fa-toggle-on text-success';
+                    } else {
+                        icon.className = 'fas fa-toggle-off text-secondary';
+                    }
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

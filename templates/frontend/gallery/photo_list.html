@@ -1,0 +1,69 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>ఫోటో గ్యాలరీ</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="listing-header">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            <i class="fas fa-images"></i>
+        </div>
+        <h1 class="listing-title">ఫోటో గ్యాలరీ</h1>
+        <p class="listing-subtitle">అందమైన ఫోటోల సేకరణ</p>
+        <span class="listing-count-badge">
+            <i class="fas fa-camera"></i> {{ total_count|intcomma }} గ్యాలరీలు
+        </span>
+    </div>
+</div>
+
+<!-- Galleries Grid -->
+{% if galleries %}
+<div class="row g-3">
+    {% for gallery in galleries %}
+    <div class="col-md-4 col-sm-6">
+        <a href="{{ gallery.get_absolute_url }}">
+            <div class="news-card">
+                {% if gallery.cover_image %}
+                <div class="news-card-img" style="height: 200px; position: relative;">
+                    <img src="{{ gallery.cover_image.url }}" alt="{{ gallery.title }}" loading="lazy">
+                    <div style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 4px 10px; border-radius: 15px; font-size: 12px;">
+                        <i class="fas fa-camera"></i> {{ gallery.image_count }}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="news-card-content">
+                    <h3 class="news-card-title">{{ gallery.title|truncatechars:60 }}</h3>
+                    <div class="news-card-meta">
+                        <span><i class="far fa-clock"></i> {{ gallery.created_at|timesince }} క్రితం</span>
+                        <span><i class="far fa-eye"></i> {{ gallery.view_count|intcomma }}</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if galleries.has_other_pages %}
+{% include 'frontend/includes/pagination.html' with page_obj=galleries %}
+{% endif %}
+
+{% else %}
+<div class="empty-state-listing">
+    <i class="fas fa-images"></i>
+    <h4>ఇంకా ఫోటో గ్యాలరీలు లేవు</h4>
+</div>
+{% endif %}
+
+{% endblock %}

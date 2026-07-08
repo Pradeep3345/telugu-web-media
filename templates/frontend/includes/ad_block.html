@@ -1,0 +1,16 @@
+{% load static %}
+<div class="ad-container" data-ad-id="{{ ad.id }}">
+    <span class="ad-label">Advertisement</span>
+    {% if ad.ad_type == 'image' and ad.image %}
+        {% if ad.target_url %}
+            <a href="{% url 'advertisements:ad_click' ad.id %}"
+               {% if ad.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
+                <img src="{{ ad.image.url }}" alt="{{ ad.alt_text }}" loading="lazy">
+            </a>
+        {% else %}
+            <img src="{{ ad.image.url }}" alt="{{ ad.alt_text }}" loading="lazy">
+        {% endif %}
+    {% elif ad.ad_type == 'html' and ad.html_code %}
+        {{ ad.html_code|safe }}
+    {% endif %}
+</div>

@@ -1,0 +1,131 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-users me-2"></i> User Management</h1>
+        <p class="mb-0 text-muted">Manage all admin users</p>
+    </div>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> Add New User
+    </a>
+</div>
+
+<div class="card-custom card p-4">
+    <!-- Search Filter -->
+    <form method="GET" class="row g-3 mb-4">
+        <div class="col-md-9">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="Search by name, username, or email...">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary-custom w-100">
+                <i class="fas fa-search me-1"></i> Search
+            </button>
+        </div>
+    </form>
+
+    <!-- Users Table -->
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Designation</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user_item in users %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            {% if user_item.profile.profile_image %}
+                                <img src="{{ user_item.profile.profile_image.url }}"
+                                     class="rounded-circle me-2" style="width: 35px; height: 35px; object-fit: cover;">
+                            {% else %}
+                                <div class="rounded-circle me-2 d-flex align-items-center justify-content-center bg-danger text-white"
+                                     style="width: 35px; height: 35px;">
+                                    {{ user_item.profile.full_name|first|upper|default:user_item.username|first|upper }}
+                                </div>
+                            {% endif %}
+                            <div>
+                                <strong>{{ user_item.profile.full_name|default:user_item.username }}</strong><br>
+                                <small class="text-muted">@{{ user_item.username }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ user_item.email }}</td>
+                    <td>
+                        <span class="badge bg-primary">{{ user_item.profile.designation|default:"Admin" }}</span>
+                    </td>
+                    <td>
+                        {% if user_item.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user_item.date_joined|date:"d M Y" }}</td>
+                    <td>
+                        <a href="{% url 'accounts:user_update' user_item.id %}" class="btn btn-sm btn-outline-primary" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        {% if user_item != request.user %}
+                        <a href="{% url 'accounts:user_delete' user_item.id %}" class="btn btn-sm btn-outline-danger" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                        {% else %}
+                        <span class="btn btn-sm btn-outline-secondary disabled" title="Cannot delete yourself">
+                            <i class="fas fa-trash"></i>
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="fas fa-users fa-3x mb-3 d-block"></i>
+                        No users found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if users.has_other_pages %}
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if users.has_previous %}
+                <li class="page-item">
+                    <a class="page-link text-danger" href="?page={{ users.previous_page_number }}&q={{ search_query }}">
+                        Previous
+                    </a>
+                </li>
+            {% endif %}
+
+            {% for num in users.paginator.page_range %}
+                <li class="page-item {% if users.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}&q={{ search_query }}">{{ num }}</a>
+                </li>
+            {% endfor %}
+
+            {% if users.has_next %}
+                <li class="page-item">
+                    <a class="page-link text-danger" href="?page={{ users.next_page_number }}&q={{ search_query }}">
+                        Next
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

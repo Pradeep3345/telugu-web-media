@@ -1,0 +1,124 @@
+{% load cache %}
+{% load static %}
+{% cache 1800 footer %}
+<footer class="main-footer">
+    <div class="container">
+        <div class="row g-4">
+
+            <!-- About Section -->
+            <div class="col-lg-3 col-md-6">
+                <div class="footer-section">
+                    <div class="mb-3">
+                        {% if request.site_settings.site_logo %}
+                            <img src="{{ request.site_settings.site_logo.url }}" alt="{{ SITE_NAME }}" style="max-height: 60px; filter: brightness(0) invert(1);">
+                        {% else %}
+                            <img src="{% static 'images/logo.png' %}" alt="{{ SITE_NAME }}" style="max-height: 60px;">
+                        {% endif %}
+                    </div>
+                    <p>
+                        {{ request.site_settings.footer_about|default:SITE_DESCRIPTION }}
+                    </p>
+                    <div class="footer-social">
+                        <a href="{{ request.site_settings.facebook_url|default:'#' }}" target="_blank">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="{{ request.site_settings.twitter_url|default:'#' }}" target="_blank">
+                            <i class="fab fa-x-twitter"></i>
+                        </a>
+                        <a href="{{ request.site_settings.youtube_url|default:'#' }}" target="_blank">
+                            <i class="fab fa-youtube"></i>
+                        </a>
+                        <a href="{{ request.site_settings.instagram_url|default:'#' }}" target="_blank">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        {% if request.site_settings.whatsapp_number %}
+                        <a href="https://wa.me/{{ request.site_settings.whatsapp_number }}" target="_blank">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Section -->
+            <div class="col-lg-3 col-md-6">
+                <div class="footer-section">
+                    <h4>వార్తా విభాగాలు</h4>
+                    <ul>
+                        {% for cat in nav_categories|slice:":8" %}
+                        <li>
+                            <a href="{{ cat.get_absolute_url }}">
+                                <i class="fas fa-chevron-right"></i> {{ cat.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="col-lg-3 col-md-6">
+                <div class="footer-section">
+                    <h4>త్వరిత లింకులు</h4>
+                    <ul>
+                        <li><a href="{% url 'news:home' %}"><i class="fas fa-chevron-right"></i> హోమ్</a></li>
+                        <li><a href="{% url 'pages:contact' %}"><i class="fas fa-chevron-right"></i> సంప్రదించండి</a></li>
+                        <li><a href="{% url 'gallery:photo_list' %}"><i class="fas fa-chevron-right"></i> ఫోటో గ్యాలరీ</a></li>
+                        <li><a href="{% url 'gallery:video_list' %}"><i class="fas fa-chevron-right"></i> వీడియోలు</a></li>
+                        <li><a href="{% url 'news:all_articles' %}"><i class="fas fa-chevron-right"></i> అన్ని వార్తలు</a></li>
+                        <li><a href="/feed/"><i class="fas fa-chevron-right"></i> RSS Feed</a></li>
+                        <li><a href="/sitemap.xml"><i class="fas fa-chevron-right"></i> Sitemap</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Contact & Newsletter -->
+            <div class="col-lg-3 col-md-6">
+                <div class="footer-section">
+                    <h4>సంప్రదించండి</h4>
+                    <div class="footer-contact-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>{{ request.site_settings.contact_address|default:"Hyderabad, Telangana" }}</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <i class="fas fa-phone"></i>
+                        <a href="tel:{{ request.site_settings.contact_phone|default:'+919876543210' }}">
+                            {{ request.site_settings.contact_phone|default:"+91 9876543210" }}
+                        </a>
+                    </div>
+                    <div class="footer-contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <a href="mailto:{{ request.site_settings.contact_email|default:'info@teluguwebmedia.com' }}">
+                            {{ request.site_settings.contact_email|default:"info@teluguwebmedia.com" }}
+                        </a>
+                    </div>
+
+                    <h4 class="mt-4">న్యూస్‌లెటర్</h4>
+                    <p style="font-size: 13px;">తాజా వార్తల కోసం subscribe అవ్వండి</p>
+                    <div class="footer-newsletter">
+                        <form id="newsletterForm">
+                            {% csrf_token %}
+                            <div class="d-flex">
+                                <input type="email" name="email" placeholder="మీ ఇమెయిల్" required>
+                                <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                            <div id="newsletterMessage" class="mt-2"></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Bottom -->
+    <div class="footer-bottom">
+        <div class="container">
+            <p>
+                {{ request.site_settings.copyright_text|default:"© 2024 తెలుగు Web మీడియా. All rights reserved." }}
+                | Developed with <i class="fas fa-heart text-danger"></i> in
+                <a href="#">Telugu Web Media</a>
+            </p>
+        </div>
+    </div>
+</footer>
+{% endcache %}

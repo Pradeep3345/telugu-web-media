@@ -1,0 +1,148 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_css %}
+<style>
+    .tabs-nav {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid var(--border-color);
+    }
+    .tab-link {
+        padding: 10px 20px;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 600;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+    }
+    .tab-link.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+    }
+    .tab-link:hover {
+        color: var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-folder-open me-2 text-primary-custom"></i> Sub-Categories</h1>
+        <p>Total: {{ total_count }} sub-categories</p>
+    </div>
+    <a href="{% url 'categories:subcategory_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> New Sub-Category
+    </a>
+</div>
+
+<div class="tabs-nav">
+    <a href="{% url 'categories:category_list' %}" class="tab-link">
+        <i class="fas fa-folder"></i> Categories
+    </a>
+    <a href="{% url 'categories:subcategory_list' %}" class="tab-link active">
+        <i class="fas fa-folder-open"></i> Sub-Categories
+    </a>
+    <a href="{% url 'categories:district_list' %}" class="tab-link">
+        <i class="fas fa-map-marker-alt"></i> Districts
+    </a>
+    <a href="{% url 'categories:tag_list' %}" class="tab-link">
+        <i class="fas fa-tags"></i> Tags
+    </a>
+</div>
+
+<!-- Filters -->
+<form method="GET" style="background: var(--card-bg); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;">
+    <div class="row g-2">
+        <div class="col-md-5">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="🔍 Search...">
+        </div>
+        <div class="col-md-4">
+            <select name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-custom flex-grow-1">Filter</button>
+            <a href="{% url 'categories:subcategory_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Sub-Category</th>
+                        <th>Parent Category</th>
+                        <th>Articles</th>
+                        <th>Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in subcategories %}
+                    <tr>
+                        <td>
+                            <strong>{{ sub.name }}</strong><br>
+                            <small class="text-muted">{{ sub.name_english }}</small>
+                        </td>
+                        <td>
+                            <span class="badge" style="background: {{ sub.category.color }}20; color: {{ sub.category.color }};">
+                                {{ sub.category.name }}
+                            </span>
+                        </td>
+                        <td>
+                            <i class="fas fa-newspaper text-muted"></i> {{ sub.article_count }}
+                        </td>
+                        <td>{{ sub.order }}</td>
+                        <td>
+                            {% if sub.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'categories:subcategory_edit' sub.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form method="POST" action="{% url 'categories:subcategory_delete' sub.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Delete this sub-category?');">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                            <h5>No sub-categories yet</h5>
+                            <a href="{% url 'categories:subcategory_create' %}" class="btn btn-primary-custom mt-2">
+                                <i class="fas fa-plus me-1"></i> Add First Sub-Category
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

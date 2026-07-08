@@ -1,0 +1,147 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block extra_css %}
+<style>
+    .tabs-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+    .tab-link { padding: 10px 20px; color: var(--text-secondary); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab-link.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+    .tab-link:hover { color: var(--primary-color); }
+    .tag-card {
+        background: var(--card-bg);
+        border-radius: 8px;
+        padding: 12px 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        transition: all 0.2s;
+    }
+    .tag-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+    .tag-name {
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .tag-count {
+        background: var(--primary-color);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .tag-actions {
+        display: flex;
+        gap: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-tags me-2 text-primary-custom"></i> Tags</h1>
+        <p>Total: {{ total_count|intcomma }} tags</p>
+    </div>
+    <form method="POST" action="{% url 'categories:tag_bulk_delete' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger"
+                onclick="return confirm('Delete all unused tags (with 0 articles)?');">
+            <i class="fas fa-broom me-1"></i> Clean Unused Tags
+        </button>
+    </form>
+</div>
+
+<div class="tabs-nav">
+    <a href="{% url 'categories:category_list' %}" class="tab-link"><i class="fas fa-folder"></i> Categories</a>
+    <a href="{% url 'categories:subcategory_list' %}" class="tab-link"><i class="fas fa-folder-open"></i> Sub-Categories</a>
+    <a href="{% url 'categories:district_list' %}" class="tab-link"><i class="fas fa-map-marker-alt"></i> Districts</a>
+    <a href="{% url 'categories:tag_list' %}" class="tab-link active"><i class="fas fa-tags"></i> Tags</a>
+</div>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle me-1"></i>
+    Tags are automatically created when you add them to articles. You can edit or delete them here.
+</div>
+
+<!-- Search -->
+<form method="GET" style="background: var(--card-bg); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;">
+    <div class="row g-2">
+        <div class="col-md-10">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="🔍 Search tags...">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary-custom w-100">Search</button>
+        </div>
+    </div>
+</form>
+
+<!-- Tags Grid -->
+<div class="row g-2">
+    {% for tag in tags %}
+    <div class="col-md-3 col-sm-6">
+        <div class="tag-card">
+            <div>
+                <div class="tag-name">{{ tag.name }}</div>
+                <small class="text-muted">/{{ tag.slug }}/</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="tag-count">{{ tag.article_count }}</span>
+                <div class="tag-actions">
+                    <a href="{% url 'categories:tag_edit' tag.id %}" class="btn btn-sm btn-link p-1 text-primary" title="Edit">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                    <form method="POST" action="{% url 'categories:tag_delete' tag.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-link p-1 text-danger"
+                                onclick="return confirm('Delete tag {{ tag.name }}?');" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5" style="background: var(--card-bg); border-radius: 12px;">
+            <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+            <h5>No tags found</h5>
+            <p class="text-muted">Tags will appear here when you add them to articles.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if tags.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if tags.has_previous %}
+            <li class="page-item">
+                <a class="page-link text-primary-custom" href="?page={{ tags.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Previous</a>
+            </li>
+        {% endif %}
+
+        {% for num in tags.paginator.page_range %}
+            {% if num == tags.number %}
+                <li class="page-item active"><span class="page-link" style="background: var(--primary-color); border-color: var(--primary-color);">{{ num }}</span></li>
+            {% elif num > tags.number|add:'-3' and num < tags.number|add:'3' %}
+                <li class="page-item"><a class="page-link text-primary-custom" href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if tags.has_next %}
+            <li class="page-item">
+                <a class="page-link text-primary-custom" href="?page={{ tags.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Next</a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% endblock %}

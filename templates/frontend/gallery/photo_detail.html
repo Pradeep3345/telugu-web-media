@@ -1,0 +1,206 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ gallery.title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .photo-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 20px 0;
+    }
+    .photo-grid-item {
+        position: relative;
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+    }
+    .photo-grid-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s;
+    }
+    .photo-grid-item:hover img {
+        transform: scale(1.1);
+    }
+    .photo-caption-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+        padding: 20px 12px 10px;
+        color: white;
+        font-size: 12px;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .photo-grid-item:hover .photo-caption-overlay {
+        opacity: 1;
+    }
+    @media (max-width: 768px) {
+        .photo-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li><a href="{% url 'gallery:photo_list' %}">ఫోటో గ్యాలరీ</a></li>
+        <li>{{ gallery.title|truncatechars:40 }}</li>
+    </ol>
+</nav>
+
+<div class="article-container">
+    <h1 class="article-title">{{ gallery.title }}</h1>
+
+    <div class="article-meta-stats mb-3">
+        <span><i class="far fa-calendar"></i> {{ gallery.created_at|date:"d M Y" }}</span>
+        <span><i class="fas fa-camera"></i> {{ gallery.image_count }} ఫోటోలు</span>
+        <span><i class="far fa-eye"></i> {{ gallery.view_count|intcomma }} views</span>
+    </div>
+
+    {% if gallery.description %}
+    <p class="article-short-desc">{{ gallery.description }}</p>
+    {% endif %}
+
+    <!-- Photo Grid -->
+    <div class="photo-grid">
+        {% for img in gallery.images.all %}
+        <div class="photo-grid-item" onclick="openLightbox({{ forloop.counter0 }})">
+            <img src="{{ img.image.url }}" alt="{{ img.caption }}" loading="lazy">
+            {% if img.caption %}
+            <div class="photo-caption-overlay">{{ img.caption }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Social Share -->
+    <div class="article-share-section">
+        <h5><i class="fas fa-share-alt"></i> ఈ గ్యాలరీని share చేయండి</h5>
+        <div class="share-buttons">
+            <a href="https://wa.me/?text={{ gallery.title|urlencode }}%20{{ request.build_absolute_uri|urlencode }}"
+               target="_blank" class="share-btn share-whatsapp">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+            </a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}"
+               target="_blank" class="share-btn share-facebook">
+                <i class="fab fa-facebook-f"></i> Facebook
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Related Galleries -->
+{% if related_galleries %}
+<div class="category-section mt-3">
+    <div class="category-section-header">
+        <h2 class="category-section-title">
+            <span class="category-section-icon"><i class="fas fa-images"></i></span>
+            మరిన్ని గ్యాలరీలు
+        </h2>
+    </div>
+    <div class="row g-3">
+        {% for rel in related_galleries %}
+        <div class="col-md-3 col-6">
+            <a href="{{ rel.get_absolute_url }}">
+                <div class="news-card">
+                    {% if rel.cover_image %}
+                    <div class="news-card-img" style="height: 150px;">
+                        <img src="{{ rel.cover_image.url }}" alt="" loading="lazy">
+                    </div>
+                    {% endif %}
+                    <div class="news-card-content">
+                        <h6 class="news-card-title" style="font-size: 13px;">
+                            {{ rel.title|truncatechars:50 }}
+                        </h6>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Lightbox -->
+<div id="lightbox" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+     background:rgba(0,0,0,0.95); z-index:9999; flex-direction:column;
+     justify-content:center; align-items:center; padding:20px;">
+    <span onclick="closeLightbox()" style="position:absolute; top:20px; right:30px; color:white;
+          font-size:40px; cursor:pointer; line-height:1; z-index:1;">&times;</span>
+    <button onclick="prevImage()" style="position:absolute; left:30px; top:50%; transform:translateY(-50%);
+            background:rgba(255,255,255,0.2); color:white; border:none; width:50px; height:50px;
+            border-radius:50%; cursor:pointer; font-size:20px;">
+        <i class="fas fa-chevron-left"></i>
+    </button>
+    <button onclick="nextImage()" style="position:absolute; right:30px; top:50%; transform:translateY(-50%);
+            background:rgba(255,255,255,0.2); color:white; border:none; width:50px; height:50px;
+            border-radius:50%; cursor:pointer; font-size:20px;">
+        <i class="fas fa-chevron-right"></i>
+    </button>
+    <img id="lightboxImg" src="" style="max-width:90%; max-height:80vh; border-radius:8px;">
+    <div id="lightboxCaption" style="color:white; margin-top:15px; text-align:center; font-size:14px;"></div>
+    <div id="lightboxCounter" style="color:rgba(255,255,255,0.7); margin-top:8px; font-size:12px;"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const images = [
+        {% for img in gallery.images.all %}
+        {url: "{{ img.image.url }}", caption: "{{ img.caption|escapejs }}"}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    let currentIndex = 0;
+
+    function openLightbox(index) {
+        currentIndex = index;
+        updateLightbox();
+        document.getElementById('lightbox').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    function updateLightbox() {
+        document.getElementById('lightboxImg').src = images[currentIndex].url;
+        document.getElementById('lightboxCaption').textContent = images[currentIndex].caption;
+        document.getElementById('lightboxCounter').textContent = `${currentIndex + 1} / ${images.length}`;
+    }
+
+    function nextImage() {
+        currentIndex = (currentIndex + 1) % images.length;
+        updateLightbox();
+    }
+
+    function prevImage() {
+        currentIndex = (currentIndex - 1 + images.length) % images.length;
+        updateLightbox();
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (document.getElementById('lightbox').style.display === 'flex') {
+            if (e.key === 'Escape') closeLightbox();
+            else if (e.key === 'ArrowRight') nextImage();
+            else if (e.key === 'ArrowLeft') prevImage();
+        }
+    });
+</script>
+{% endblock %}

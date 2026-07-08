@@ -1,0 +1,39 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-trash me-2 text-danger"></i> Delete Advertisement</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; text-align: center;">
+            <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+            <h4>Delete this advertisement?</h4>
+
+            {% if ad.image %}
+                <img src="{{ ad.image.url }}" style="max-width: 250px; border-radius: 8px;" class="my-3">
+            {% endif %}
+
+            <h5 class="text-primary-custom">{{ ad.title }}</h5>
+            <p class="text-muted">
+                Position: {{ ad.get_position_display }}<br>
+                {{ ad.impression_count }} impressions • {{ ad.click_count }} clicks
+            </p>
+
+            <div class="alert alert-danger mt-3">
+                <i class="fas fa-exclamation-circle me-1"></i>
+                This action cannot be undone. All statistics will be lost.
+            </div>
+
+            <form method="POST" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger me-2">
+                    <i class="fas fa-trash me-1"></i> Yes, Delete
+                </button>
+                <a href="{% url 'advertisements:ad_list' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

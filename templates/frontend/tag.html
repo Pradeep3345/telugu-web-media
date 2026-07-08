@@ -1,0 +1,101 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}#{{ tag.name }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>ట్యాగ్</li>
+        <li>#{{ tag.name }}</li>
+    </ol>
+</nav>
+
+<!-- Tag Hero -->
+<div class="tag-hero">
+    <h1><i class="fas fa-hashtag"></i>{{ tag.name }}</h1>
+    <p>{{ total_count|intcomma }} వార్తలు ఈ ట్యాగ్ క్రింద లభించాయి</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar-listing">
+            <div></div>
+            <div class="sort-dropdown">
+                <label><i class="fas fa-sort"></i> Sort:</label>
+                <select onchange="window.location.href=this.value">
+                    <option value="?sort=latest" {% if sort_by == 'latest' %}selected{% endif %}>తాజావి</option>
+                    <option value="?sort=popular" {% if sort_by == 'popular' %}selected{% endif %}>పాపులర్</option>
+                </select>
+            </div>
+        </div>
+
+        {% if articles %}
+        <div class="row g-3">
+            {% for article in articles %}
+            <div class="col-md-6">
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="news-card">
+                        {% if article.featured_image %}
+                        <div class="news-card-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="news-card-content">
+                            <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                            <div class="news-card-meta">
+                                <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if articles.has_other_pages %}
+        {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state-listing">
+            <i class="fas fa-hashtag"></i>
+            <h4>ఈ ట్యాగ్ క్రింద వార్తలు లేవు</h4>
+            <a href="{% url 'news:home' %}" class="btn btn-danger">హోమ్‌కి తిరిగి</a>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="col-lg-4">
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        {% if related_tags %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-tags"></i> మరిన్ని ట్యాగ్‌లు
+            </h3>
+            <div class="tag-cloud">
+                {% for t in related_tags %}
+                    <a href="{% url 'news:tag' t.slug %}">#{{ t.name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

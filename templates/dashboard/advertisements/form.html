@@ -1,0 +1,364 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .form-section-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--primary-color);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .form-label .required { color: #dc3545; }
+    .image-preview {
+        max-width: 100%;
+        max-height: 250px;
+        border-radius: 8px;
+        border: 2px dashed var(--border-color);
+        padding: 10px;
+        background: var(--body-bg);
+        margin-top: 10px;
+    }
+    .position-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .position-option {
+        background: var(--body-bg);
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 12px;
+    }
+    .position-option:hover {
+        border-color: var(--primary-color);
+    }
+    .position-option.selected {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    .position-option i {
+        display: block;
+        font-size: 20px;
+        margin-bottom: 5px;
+    }
+    .ad-type-switcher {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    .ad-type-btn {
+        flex: 1;
+        padding: 15px;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    .ad-type-btn:hover {
+        border-color: var(--primary-color);
+    }
+    .ad-type-btn.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    .ad-type-btn i {
+        font-size: 28px;
+        margin-bottom: 8px;
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>
+            <i class="fas fa-bullhorn me-2 text-primary-custom"></i>
+            {% if is_edit %}Edit Ad{% else %}New Advertisement{% endif %}
+        </h1>
+        <p>{% if is_edit %}Editing: {{ ad.title }}{% else %}Create a new advertisement{% endif %}</p>
+    </div>
+    <a href="{% url 'advertisements:ad_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="row">
+        <!-- LEFT COLUMN -->
+        <div class="col-lg-8">
+
+            <!-- Basic Info -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-info-circle"></i> Basic Information
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Ad Title <span class="required">*</span></label>
+                    {{ form.title }}
+                    <small class="text-muted">Internal title (for your reference)</small>
+                    {% if form.title.errors %}<small class="text-danger d-block">{{ form.title.errors.0 }}</small>{% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Advertiser Name</label>
+                    {{ form.advertiser_name }}
+                    <small class="text-muted">Company name (optional, for your records)</small>
+                </div>
+            </div>
+
+            <!-- Ad Type Selector -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-th"></i> Ad Content
+                </h5>
+
+                <div class="ad-type-switcher">
+                    <div class="ad-type-btn {% if form.instance.ad_type == 'image' or not form.instance.pk %}active{% endif %}"
+                         data-type="image">
+                        <i class="fas fa-image"></i>
+                        <strong>Image Banner</strong>
+                        <small class="d-block text-muted">Upload an image</small>
+                    </div>
+                    <div class="ad-type-btn {% if form.instance.ad_type == 'html' %}active{% endif %}"
+                         data-type="html">
+                        <i class="fas fa-code"></i>
+                        <strong>HTML/Script Code</strong>
+                        <small class="d-block text-muted">AdSense, custom code</small>
+                    </div>
+                </div>
+
+                <div style="display: none;">{{ form.ad_type }}</div>
+
+                <!-- Image Ad Fields -->
+                <div id="imageAdFields" {% if form.instance.ad_type == 'html' %}style="display: none;"{% endif %}>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Banner Image {% if not is_edit %}<span class="required">*</span>{% endif %}
+                        </label>
+                        {{ form.image }}
+                        <small class="text-muted">
+                            Recommended sizes:<br>
+                            • Header banner: 1200×120px<br>
+                            • Sidebar: 300×250px<br>
+                            • Between articles: 728×90px
+                        </small>
+                        {% if form.image.errors %}<small class="text-danger d-block">{{ form.image.errors.0 }}</small>{% endif %}
+
+                        {% if ad.image %}
+                        <img src="{{ ad.image.url }}" class="image-preview" id="imagePreview">
+                        {% else %}
+                        <img src="" class="image-preview" id="imagePreview" style="display: none;">
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Click URL</label>
+                        {{ form.target_url }}
+                        <small class="text-muted">Where users go when they click the ad</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Alt Text</label>
+                        {{ form.alt_text }}
+                        <small class="text-muted">Image description (for SEO & accessibility)</small>
+                    </div>
+                </div>
+
+                <!-- HTML Ad Fields -->
+                <div id="htmlAdFields" {% if form.instance.ad_type != 'html' %}style="display: none;"{% endif %}>
+                    <div class="mb-3">
+                        <label class="form-label">HTML / Script Code</label>
+                        {{ form.html_code }}
+                        <small class="text-muted">
+                            Paste your ad code (Google AdSense, Media.net, custom HTML, etc.)
+                        </small>
+                        {% if form.html_code.errors %}<small class="text-danger d-block">{{ form.html_code.errors.0 }}</small>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-calendar-alt"></i> Schedule
+                </h5>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Start Date & Time <span class="required">*</span></label>
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}<small class="text-danger d-block">{{ form.start_date.errors.0 }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">End Date & Time</label>
+                        {{ form.end_date }}
+                        <small class="text-muted">Leave blank for permanent ad</small>
+                        {% if form.end_date.errors %}<small class="text-danger d-block">{{ form.end_date.errors.0 }}</small>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-lg-4">
+
+            <!-- Save Card -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-save"></i> Save
+                </h5>
+
+                <div class="form-check form-switch mb-3 p-3" style="background: var(--body-bg); border-radius: 8px;">
+                    {{ form.is_active }}
+                    <label class="form-check-label fw-bold ms-2">
+                        Active (show on site)
+                    </label>
+                </div>
+
+                <div class="form-check form-switch mb-3 p-3" style="background: var(--body-bg); border-radius: 8px;">
+                    {{ form.open_in_new_tab }}
+                    <label class="form-check-label fw-bold ms-2">
+                        Open Link in New Tab
+                    </label>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="fas fa-save me-1"></i>
+                        {% if is_edit %}Update Advertisement{% else %}Create Advertisement{% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Position -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-map-marker-alt"></i> Position
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Ad Position <span class="required">*</span></label>
+                    {{ form.position }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Display Order</label>
+                    {{ form.order }}
+                    <small class="text-muted">Lower number = shown first</small>
+                </div>
+            </div>
+
+            {% if is_edit %}
+            <!-- Stats Card -->
+            <div class="form-section">
+                <h5 class="form-section-title">
+                    <i class="fas fa-chart-line"></i> Performance
+                </h5>
+
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div style="background: var(--body-bg); padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--primary-color);">
+                                {{ ad.impression_count }}
+                            </div>
+                            <small class="text-muted">Impressions</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div style="background: var(--body-bg); padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--primary-color);">
+                                {{ ad.click_count }}
+                            </div>
+                            <small class="text-muted">Clicks</small>
+                        </div>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <div style="background: var(--body-bg); padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 20px; font-weight: 700; color: #28a745;">
+                                {{ ad.ctr }}%
+                            </div>
+                            <small class="text-muted">Click-Through Rate</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image preview
+    const imageInput = document.querySelector('input[name="image"]');
+    const imagePreview = document.getElementById('imagePreview');
+
+    if (imageInput) {
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Ad type switcher
+    const adTypeBtns = document.querySelectorAll('.ad-type-btn');
+    const adTypeSelect = document.getElementById('id_ad_type');
+    const imageFields = document.getElementById('imageAdFields');
+    const htmlFields = document.getElementById('htmlAdFields');
+
+    adTypeBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.dataset.type;
+            adTypeBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            adTypeSelect.value = type;
+
+            if (type === 'image') {
+                imageFields.style.display = 'block';
+                htmlFields.style.display = 'none';
+            } else {
+                imageFields.style.display = 'none';
+                htmlFields.style.display = 'block';
+            }
+        });
+    });
+</script>
+{% endblock %}

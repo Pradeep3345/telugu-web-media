@@ -1,0 +1,105 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-history me-2"></i> Activity Logs</h1>
+        <p class="mb-0 text-muted">Track all admin activities</p>
+    </div>
+</div>
+
+<div class="card-custom card p-4">
+    <!-- Filters -->
+    <form method="GET" class="row g-3 mb-4">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="Search by username or description...">
+        </div>
+        <div class="col-md-3">
+            <select name="action" class="form-select">
+                <option value="">All Actions</option>
+                {% for value, label in action_choices %}
+                    <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-danger-custom text-white w-100">
+                <i class="fas fa-search me-1"></i> Filter
+            </button>
+        </div>
+    </form>
+
+    <!-- Logs Table -->
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Date/Time</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.created_at|date:"d M Y, H:i:s" }}</td>
+                    <td>
+                        {% if log.user %}
+                            <strong>{{ log.user.username }}</strong>
+                        {% else %}
+                            <span class="text-muted">Deleted User</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{% if log.action == 'login' %}success{% elif log.action == 'logout' %}secondary{% elif log.action == 'delete' %}danger{% elif log.action == 'create' %}primary{% else %}info{% endif %}">
+                            {{ log.get_action_display }}
+                        </span>
+                    </td>
+                    <td>{{ log.description }}</td>
+                    <td><small class="text-muted">{{ log.ip_address|default:"-" }}</small></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                        No activity logs found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if logs.has_other_pages %}
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if logs.has_previous %}
+                <li class="page-item">
+                    <a class="page-link text-danger" href="?page={{ logs.previous_page_number }}&q={{ search_query }}&action={{ action_filter }}">Previous</a>
+                </li>
+            {% endif %}
+
+            {% for num in logs.paginator.page_range %}
+                {% if num == logs.number %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > logs.number|add:'-3' and num < logs.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}&q={{ search_query }}&action={{ action_filter }}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+
+            {% if logs.has_next %}
+                <li class="page-item">
+                    <a class="page-link text-danger" href="?page={{ logs.next_page_number }}&q={{ search_query }}&action={{ action_filter }}">Next</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

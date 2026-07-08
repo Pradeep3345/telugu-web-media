@@ -1,0 +1,32 @@
+{% load cache %}
+{% cache 60 breaking_news %}
+{% if breaking_news_items %}
+<div class="breaking-news-bar">
+    <div class="container">
+        <div class="breaking-news-wrapper">
+            <div class="breaking-label">
+                <i class="fas fa-bolt"></i>
+                <span>బ్రేకింగ్</span>
+            </div>
+            <div class="breaking-news-content">
+                <div class="breaking-news-track">
+                    {% for item in breaking_news_items %}
+                        {% if item.link %}
+                            <a href="{{ item.link }}" class="breaking-news-item" target="_blank">
+                                {{ item.text }}
+                            </a>
+                        {% elif item.article %}
+                            <a href="{{ item.article.get_absolute_url }}" class="breaking-news-item">
+                                {{ item.text }}
+                            </a>
+                        {% else %}
+                            <span class="breaking-news-item">{{ item.text }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endcache %}

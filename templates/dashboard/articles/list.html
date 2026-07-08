@@ -1,0 +1,380 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block extra_css %}
+<style>
+    .article-row {
+        transition: background 0.2s;
+    }
+    .article-row:hover {
+        background: var(--body-bg);
+    }
+    .article-title-cell {
+        max-width: 350px;
+    }
+    .article-title-link {
+        color: var(--text-primary);
+        text-decoration: none;
+        font-weight: 600;
+        display: block;
+    }
+    .article-title-link:hover {
+        color: var(--primary-color);
+    }
+    .quick-toggle {
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 2px 6px;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+    .quick-toggle.active {
+        color: #dc3545;
+    }
+    .quick-toggle:not(.active) {
+        color: #ccc;
+    }
+    .quick-toggle:hover {
+        background: rgba(220, 53, 69, 0.1);
+    }
+    .filter-bar {
+        background: var(--card-bg);
+        padding: 15px 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .article-thumb-list {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-newspaper me-2 text-primary-custom"></i> Articles</h1>
+        <p>Total: {{ total_count|intcomma }} article(s)</p>
+    </div>
+    <a href="{% url 'news:article_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> New Article
+    </a>
+</div>
+
+<!-- ============================================================
+     FILTERS
+     ============================================================ -->
+<form method="GET" class="filter-bar">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="🔍 Search articles...">
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if is_admin %}
+        <div class="col-md-2">
+            <select name="author" class="form-select">
+                <option value="">All Authors</option>
+                {% for author in authors %}
+                    <option value="{{ author.id }}" {% if author_filter == author.id|stringformat:"s" %}selected{% endif %}>
+                        {{ author.profile.full_name|default:author.username }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="col-md-1">
+            <select name="flag" class="form-select">
+                <option value="">All</option>
+                <option value="featured" {% if flag_filter == 'featured' %}selected{% endif %}>Featured</option>
+                <option value="breaking" {% if flag_filter == 'breaking' %}selected{% endif %}>Breaking</option>
+                <option value="trending" {% if flag_filter == 'trending' %}selected{% endif %}>Trending</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-custom flex-grow-1">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            <a href="{% url 'news:article_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<!-- ============================================================
+     ARTICLES TABLE
+     ============================================================ -->
+<form method="POST" action="{% url 'news:article_bulk_action' %}" id="bulkActionForm">
+    {% csrf_token %}
+    <div class="dashboard-card">
+
+        {% if is_admin %}
+        <!-- Bulk Action Bar -->
+        <div class="dashboard-card-header" id="bulkBar" style="display: none;">
+            <div>
+                <strong><span id="selectedCount">0</span> selected</strong>
+            </div>
+            <div class="d-flex gap-2">
+                <select name="action" class="form-select form-select-sm" required>
+                    <option value="">Choose action...</option>
+                    <option value="publish">Publish</option>
+                    <option value="unpublish">Move to Draft</option>
+                    <option value="archive">Archive</option>
+                    <option value="feature">Mark as Featured</option>
+                    <option value="unfeature">Remove Featured</option>
+                    <option value="delete">Delete</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary-custom"
+                        onclick="return confirm('Apply this action to selected articles?');">
+                    Apply
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="dashboard-card-body p-0">
+            <div class="table-responsive">
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            {% if is_admin %}
+                            <th width="40">
+                                <input type="checkbox" id="selectAll" class="form-check-input">
+                            </th>
+                            {% endif %}
+                            <th>Article</th>
+                            <th>Category</th>
+                            <th>Author</th>
+                            <th>Status</th>
+                            <th width="120">Flags</th>
+                            <th>Views</th>
+                            <th>Date</th>
+                            <th width="100">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for article in articles %}
+                        <tr class="article-row">
+                            {% if is_admin %}
+                            <td>
+                                <input type="checkbox" name="article_ids" value="{{ article.id }}"
+                                       class="form-check-input article-checkbox">
+                            </td>
+                            {% endif %}
+
+                            <td class="article-title-cell">
+                                <div class="d-flex align-items-center">
+                                    {% if article.featured_image %}
+                                        <img src="{{ article.featured_image.url }}" class="article-thumb-list me-2">
+                                    {% else %}
+                                        <div class="article-thumb-list me-2 bg-light d-flex align-items-center justify-content-center">
+                                            <i class="fas fa-image text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <a href="{% url 'news:article_edit' article.id %}" class="article-title-link">
+                                            {{ article.title|truncatechars:60 }}
+                                        </a>
+                                        <small class="text-muted">{{ article.short_description|truncatechars:60 }}</small>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="badge" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                    {{ article.category.name }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <small>{{ article.author.profile.full_name|default:article.author.username|default:"-" }}</small>
+                            </td>
+
+                            <td>
+                                <span class="status-badge status-{{ article.status }}">
+                                    {{ article.get_status_display }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <button class="quick-toggle {% if article.is_featured %}active{% endif %}"
+                                        data-article="{{ article.id }}" data-field="is_featured" title="Featured">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                                <button class="quick-toggle {% if article.is_breaking %}active{% endif %}"
+                                        data-article="{{ article.id }}" data-field="is_breaking" title="Breaking">
+                                    <i class="fas fa-bolt"></i>
+                                </button>
+                                <button class="quick-toggle {% if article.is_trending %}active{% endif %}"
+                                        data-article="{{ article.id }}" data-field="is_trending" title="Trending">
+                                    <i class="fas fa-fire"></i>
+                                </button>
+                            </td>
+
+                            <td>
+                                <small><i class="fas fa-eye text-muted"></i> {{ article.view_count|intcomma }}</small>
+                            </td>
+
+                            <td>
+                                <small>{{ article.created_at|date:"d M Y" }}</small><br>
+                                <small class="text-muted">{{ article.created_at|date:"h:i A" }}</small>
+                            </td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'news:article_edit' article.id %}"
+                                       class="btn btn-outline-primary" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% if article.status == 'published' %}
+                                    <a href="{% url 'news:article_detail' article.slug %}" target="_blank"
+                                       class="btn btn-outline-info" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'news:article_delete' article.id %}"
+                                       class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="fas fa-newspaper fa-3x text-muted mb-3"></i>
+                                <h5>No articles found</h5>
+                                <p class="text-muted">Get started by creating your first article!</p>
+                                <a href="{% url 'news:article_create' %}" class="btn btn-primary-custom">
+                                    <i class="fas fa-plus me-1"></i> Create Article
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if articles.has_other_pages %}
+        <div class="dashboard-card-body">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if articles.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link text-primary-custom" href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if category_filter %}category={{ category_filter }}&{% endif %}page={{ articles.previous_page_number }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in articles.paginator.page_range %}
+                        {% if num == articles.number %}
+                            <li class="page-item active">
+                                <span class="page-link" style="background: var(--primary-color); border-color: var(--primary-color);">{{ num }}</span>
+                            </li>
+                        {% elif num > articles.number|add:'-3' and num < articles.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link text-primary-custom" href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if category_filter %}category={{ category_filter }}&{% endif %}page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if articles.has_next %}
+                        <li class="page-item">
+                            <a class="page-link text-primary-custom" href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if category_filter %}category={{ category_filter }}&{% endif %}page={{ articles.next_page_number }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ============================================================
+    // BULK SELECT
+    // ============================================================
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.article-checkbox');
+    const bulkBar = document.getElementById('bulkBar');
+    const selectedCount = document.getElementById('selectedCount');
+
+    function updateBulkBar() {
+        const selected = document.querySelectorAll('.article-checkbox:checked').length;
+        if (selectedCount) selectedCount.textContent = selected;
+        if (bulkBar) bulkBar.style.display = selected > 0 ? 'flex' : 'none';
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            checkboxes.forEach(cb => cb.checked = this.checked);
+            updateBulkBar();
+        });
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateBulkBar);
+    });
+
+    // ============================================================
+    // QUICK TOGGLE (Featured, Breaking, Trending)
+    // ============================================================
+    document.querySelectorAll('.quick-toggle').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const articleId = this.dataset.article;
+            const field = this.dataset.field;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            fetch(`/dashboard/articles/${articleId}/quick-toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `field=${field}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.new_value) {
+                        this.classList.add('active');
+                    } else {
+                        this.classList.remove('active');
+                    }
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

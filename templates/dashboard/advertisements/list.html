@@ -1,0 +1,397 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block extra_css %}
+<style>
+    .ad-thumb {
+        width: 80px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+    }
+    .ad-thumb-placeholder {
+        width: 80px;
+        height: 50px;
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 18px;
+    }
+    .stat-mini {
+        background: var(--card-bg);
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .stat-mini .value {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--primary-color);
+    }
+    .stat-mini .label {
+        font-size: 12px;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 5px;
+    }
+    .ad-status-toggle {
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 20px;
+    }
+    .position-badge {
+        background: rgba(13, 110, 253, 0.1);
+        color: #0d6efd;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .ctr-badge {
+        background: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .filter-bar {
+        background: var(--card-bg);
+        padding: 15px 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-bullhorn me-2 text-primary-custom"></i> Advertisements</h1>
+        <p>Total: {{ total_count|intcomma }} ad(s)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'advertisements:ad_analytics' %}" class="btn btn-outline-primary">
+            <i class="fas fa-chart-bar me-1"></i> Analytics
+        </a>
+        <a href="{% url 'advertisements:ad_create' %}" class="btn btn-primary-custom">
+            <i class="fas fa-plus me-1"></i> New Ad
+        </a>
+    </div>
+</div>
+
+<!-- ============================================================
+     QUICK STATS
+     ============================================================ -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3 col-6">
+        <div class="stat-mini">
+            <div class="value">{{ overall_stats.total_ads|intcomma }}</div>
+            <div class="label"><i class="fas fa-bullhorn"></i> Total Ads</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-mini">
+            <div class="value text-success">{{ overall_stats.active_ads|intcomma }}</div>
+            <div class="label"><i class="fas fa-check-circle"></i> Active</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-mini">
+            <div class="value">{{ overall_stats.total_impressions|intcomma }}</div>
+            <div class="label"><i class="fas fa-eye"></i> Impressions</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-mini">
+            <div class="value">{{ overall_stats.total_clicks|intcomma }}</div>
+            <div class="label"><i class="fas fa-mouse-pointer"></i> Clicks ({{ overall_stats.overall_ctr }}% CTR)</div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     FILTERS
+     ============================================================ -->
+<form method="GET" class="filter-bar">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="🔍 Search ads...">
+        </div>
+        <div class="col-md-3">
+            <select name="position" class="form-select">
+                <option value="">All Positions</option>
+                {% for value, label in position_choices %}
+                    <option value="{{ value }}" {% if position_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
+                <option value="scheduled" {% if status_filter == 'scheduled' %}selected{% endif %}>Scheduled</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="type" class="form-select">
+                <option value="">All Types</option>
+                {% for value, label in type_choices %}
+                    <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-custom flex-grow-1">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            <a href="{% url 'advertisements:ad_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<!-- ============================================================
+     ADS TABLE
+     ============================================================ -->
+<form method="POST" action="{% url 'advertisements:ad_bulk_action' %}">
+    {% csrf_token %}
+
+    <div class="dashboard-card">
+        <!-- Bulk action bar -->
+        <div class="dashboard-card-header" id="bulkBar" style="display: none;">
+            <strong><span id="selectedCount">0</span> selected</strong>
+            <div class="d-flex gap-2">
+                <select name="action" class="form-select form-select-sm" required>
+                    <option value="">Choose action...</option>
+                    <option value="activate">Activate</option>
+                    <option value="deactivate">Deactivate</option>
+                    <option value="reset_stats">Reset Statistics</option>
+                    <option value="delete">Delete</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary-custom"
+                        onclick="return confirm('Apply action to selected ads?');">
+                    Apply
+                </button>
+            </div>
+        </div>
+
+        <div class="dashboard-card-body p-0">
+            <div class="table-responsive">
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th width="40">
+                                <input type="checkbox" id="selectAll" class="form-check-input">
+                            </th>
+                            <th>Ad Preview</th>
+                            <th>Title / Advertiser</th>
+                            <th>Position</th>
+                            <th>Type</th>
+                            <th>Stats</th>
+                            <th>Schedule</th>
+                            <th>Status</th>
+                            <th width="120">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ad in ads %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="ad_ids" value="{{ ad.id }}"
+                                       class="form-check-input ad-checkbox">
+                            </td>
+                            <td>
+                                {% if ad.ad_type == 'image' and ad.image %}
+                                    <img src="{{ ad.image.url }}" class="ad-thumb">
+                                {% else %}
+                                    <div class="ad-thumb-placeholder">
+                                        <i class="fas fa-code"></i>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ ad.title|truncatechars:40 }}</strong>
+                                {% if ad.advertiser_name %}
+                                <br><small class="text-muted">
+                                    <i class="fas fa-building"></i> {{ ad.advertiser_name }}
+                                </small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="position-badge">{{ ad.get_position_display }}</span>
+                                <br><small class="text-muted">Order: {{ ad.order }}</small>
+                            </td>
+                            <td>
+                                {% if ad.ad_type == 'image' %}
+                                    <span class="badge bg-info"><i class="fas fa-image"></i> Image</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-code"></i> HTML</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-eye text-muted"></i> {{ ad.impression_count|intcomma }}<br>
+                                    <i class="fas fa-mouse-pointer text-muted"></i> {{ ad.click_count|intcomma }}
+                                </small>
+                                {% if ad.impression_count > 0 %}
+                                    <br><span class="ctr-badge">{{ ad.ctr }}% CTR</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>
+                                    <strong>From:</strong> {{ ad.start_date|date:"d M Y" }}<br>
+                                    <strong>To:</strong>
+                                    {% if ad.end_date %}
+                                        {{ ad.end_date|date:"d M Y" }}
+                                    {% else %}
+                                        <span class="text-success">∞ Forever</span>
+                                    {% endif %}
+                                </small>
+                            </td>
+                            <td>
+                                <button type="button" class="ad-status-toggle"
+                                        data-ad="{{ ad.id }}"
+                                        title="Click to toggle">
+                                    {% if ad.is_active %}
+                                        <i class="fas fa-toggle-on text-success"></i>
+                                    {% else %}
+                                        <i class="fas fa-toggle-off text-secondary"></i>
+                                    {% endif %}
+                                </button>
+                                {% if ad.is_expired %}
+                                    <br><span class="badge bg-danger">Expired</span>
+                                {% elif ad.start_date > now %}
+                                    <br><span class="badge bg-warning text-dark">Scheduled</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'advertisements:ad_edit' ad.id %}"
+                                       class="btn btn-outline-primary" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% if ad.target_url %}
+                                    <a href="{{ ad.target_url }}" target="_blank"
+                                       class="btn btn-outline-info" title="Visit Link">
+                                        <i class="fas fa-external-link-alt"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'advertisements:ad_delete' ad.id %}"
+                                       class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="fas fa-bullhorn fa-3x text-muted mb-3"></i>
+                                <h5>No advertisements yet</h5>
+                                <p class="text-muted">Create your first ad to start monetizing!</p>
+                                <a href="{% url 'advertisements:ad_create' %}" class="btn btn-primary-custom">
+                                    <i class="fas fa-plus me-1"></i> Create Ad
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if ads.has_other_pages %}
+        <div class="dashboard-card-body">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if ads.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link text-primary-custom" href="?page={{ ads.previous_page_number }}">Previous</a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in ads.paginator.page_range %}
+                        {% if num == ads.number %}
+                            <li class="page-item active"><span class="page-link" style="background: var(--primary-color); border-color: var(--primary-color);">{{ num }}</span></li>
+                        {% elif num > ads.number|add:'-3' and num < ads.number|add:'3' %}
+                            <li class="page-item"><a class="page-link text-primary-custom" href="?page={{ num }}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if ads.has_next %}
+                        <li class="page-item">
+                            <a class="page-link text-primary-custom" href="?page={{ ads.next_page_number }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Bulk select
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.ad-checkbox');
+    const bulkBar = document.getElementById('bulkBar');
+    const selectedCount = document.getElementById('selectedCount');
+
+    function updateBulkBar() {
+        const selected = document.querySelectorAll('.ad-checkbox:checked').length;
+        if (selectedCount) selectedCount.textContent = selected;
+        if (bulkBar) bulkBar.style.display = selected > 0 ? 'flex' : 'none';
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            checkboxes.forEach(cb => cb.checked = this.checked);
+            updateBulkBar();
+        });
+    }
+    checkboxes.forEach(cb => cb.addEventListener('change', updateBulkBar));
+
+    // Quick toggle active status
+    document.querySelectorAll('.ad-status-toggle').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const adId = this.dataset.ad;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            const icon = this.querySelector('i');
+
+            fetch(`/dashboard/advertisements/${adId}/toggle/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken },
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.is_active) {
+                        icon.className = 'fas fa-toggle-on text-success';
+                    } else {
+                        icon.className = 'fas fa-toggle-off text-secondary';
+                    }
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

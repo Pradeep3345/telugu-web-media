@@ -1,0 +1,118 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>శోధన</li>
+    </ol>
+</nav>
+
+<!-- Search Box -->
+<div class="search-box-large">
+    <form action="{% url 'news:search' %}" method="GET">
+        <div class="search-input-large">
+            <input type="text" name="q" value="{{ query }}" placeholder="వార్తల కోసం వెతకండి..." autofocus>
+            <button type="submit"><i class="fas fa-search"></i> శోధన</button>
+        </div>
+    </form>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        {% if query %}
+            <!-- Results Header -->
+            <div class="filter-bar-listing">
+                <div>
+                    <strong>"{{ query }}"</strong> కోసం
+                    <span class="badge bg-danger">{{ total_count|intcomma }}</span> ఫలితాలు లభించాయి
+                </div>
+                {% if total_count > 0 %}
+                <div class="sort-dropdown">
+                    <label><i class="fas fa-sort"></i> Sort:</label>
+                    <select onchange="window.location.href='?q={{ query|urlencode }}&sort='+this.value">
+                        <option value="relevance" {% if sort_by == 'relevance' %}selected{% endif %}>సంబంధితవి</option>
+                        <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>తాజావి</option>
+                        <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>పాపులర్</option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Results -->
+            {% if articles %}
+                {% for article in articles %}
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="search-result-item">
+                        {% if article.featured_image %}
+                        <div class="search-result-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="search-result-content">
+                            <span class="search-result-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h4 class="search-result-title">{{ article.title }}</h4>
+                            <p class="search-result-excerpt">{{ article.short_description|truncatechars:200 }}</p>
+                            <div class="search-result-meta">
+                                <i class="far fa-user"></i> {{ article.author.profile.full_name|default:article.author.username }}
+                                <span class="mx-2">•</span>
+                                <i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం
+                                <span class="mx-2">•</span>
+                                <i class="far fa-eye"></i> {{ article.view_count|intcomma }} views
+                            </div>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+
+                {% if articles.has_other_pages %}
+                {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+                {% endif %}
+            {% else %}
+                <div class="empty-state-listing">
+                    <i class="fas fa-search"></i>
+                    <h4>"{{ query }}" కోసం ఫలితాలు లభించలేదు</h4>
+                    <p>మరో keyword తో శోధించండి లేదా spelling check చేయండి</p>
+                </div>
+            {% endif %}
+
+        {% else %}
+            <div class="empty-state-listing">
+                <i class="fas fa-search"></i>
+                <h4>శోధించడానికి keyword ఇవ్వండి</h4>
+                <p>పైన search box లో మీకు కావలసిన topic వెతకండి</p>
+            </div>
+        {% endif %}
+
+    </div>
+
+    <div class="col-lg-4">
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-lightbulb"></i> శోధన చిట్కాలు
+            </h3>
+            <ul style="padding-left: 20px; font-size: 13px; color: var(--gray);">
+                <li class="mb-2">Specific keywords ఉపయోగించండి</li>
+                <li class="mb-2">Telugu లేదా English లో search చేయవచ్చు</li>
+                <li class="mb-2">Tags ద్వారా కూడా articles కనిపిస్తాయి</li>
+                <li class="mb-2">Category names కూడా search చేయవచ్చు</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

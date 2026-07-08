@@ -1,0 +1,496 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+{% load telugu_tags %}
+
+{% block title %}{{ SITE_NAME }} - తాజా తెలుగు వార్తలు, రాజకీయాలు, సినిమా, క్రీడలు{% endblock %}
+
+{% block content %}
+
+<!-- ============================================================
+     HERO SECTION - CAROUSEL
+     ============================================================ -->
+{% if carousel_articles %}
+<div class="hero-section">
+    <div class="row g-3">
+        <!-- Hero Carousel -->
+        <div class="col-lg-8">
+            <div id="heroCarousel" class="carousel slide hero-carousel" data-bs-ride="carousel" data-bs-interval="5000">
+
+                <!-- Indicators (dots) -->
+                <div class="carousel-indicators">
+                    {% for article in carousel_articles %}
+                    <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}"
+                            {% if forloop.first %}class="active" aria-current="true"{% endif %}
+                            aria-label="Slide {{ forloop.counter }}"></button>
+                    {% endfor %}
+                </div>
+
+                <!-- Slides -->
+                <div class="carousel-inner">
+                    {% for article in carousel_articles %}
+                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <a href="{{ article.get_absolute_url }}" class="d-block">
+                            <div class="hero-main">
+                                {% if article.featured_image %}
+                                    <img src="{{ article.featured_image.url }}" alt="{{ article.title }}">
+                                {% else %}
+                                    <img src="https://via.placeholder.com/800x480/1a1f3a/ffffff?text=No+Image" alt="No image">
+                                {% endif %}
+                                <div class="hero-overlay">
+                                    <span class="hero-category" style="background: {{ article.category.color }};">
+                                        {{ article.category.name }}
+                                    </span>
+                                    <h2 class="hero-title">{{ article.title }}</h2>
+                                    <div class="hero-meta">
+                                        <span><i class="far fa-user"></i> {{ article.author.profile.full_name|default:article.author.username }}</span>
+                                        <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                        <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }} views</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Previous/Next Controls -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+                    <span class="carousel-icon-custom"><i class="fas fa-chevron-left"></i></span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+                    <span class="carousel-icon-custom"><i class="fas fa-chevron-right"></i></span>
+                    <span class="visually-hidden">Next</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hero Side Articles -->
+        <div class="col-lg-4">
+            {% for article in side_featured %}
+            <a href="{{ article.get_absolute_url }}">
+                <div class="hero-side-item">
+                    {% if article.featured_image %}
+                    <div class="hero-side-img">
+                        <img src="{{ article.featured_image.url }}" alt="{{ article.title }}">
+                    </div>
+                    {% endif %}
+                    <div class="hero-side-content">
+                        <div>
+                            <span class="category-badge" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h6 class="hero-side-title mt-2">{{ article.title|truncatechars:70 }}</h6>
+                        </div>
+                        <div class="hero-side-meta">
+                            <i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ============================================================
+     HOMEPAGE TOP AD
+     ============================================================ -->
+{% if homepage_top_ads %}
+<div class="my-3">
+    {% for ad in homepage_top_ads|slice:":1" %}
+        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ============================================================
+     MAIN CONTENT WITH SIDEBAR
+     ============================================================ -->
+<div class="row">
+    <!-- MAIN COLUMN -->
+    <div class="col-lg-8">
+
+        <!-- ============================================================
+             LATEST NEWS GRID
+             ============================================================ -->
+        {% if latest_articles %}
+        <div class="category-section">
+            <div class="category-section-header" style="--cat-color: #dc3545;">
+                <h2 class="category-section-title">
+                    <span class="category-section-icon">
+                        <i class="fas fa-clock"></i>
+                    </span>
+                    తాజా వార్తలు
+                </h2>
+                <a href="#" class="category-section-more">
+                    అన్నీ చూడండి <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                {% for article in latest_articles|slice:":6" %}
+                <div class="col-md-6">
+                    <a href="{{ article.get_absolute_url }}" class="d-block">
+                        <div class="news-card">
+                            {% if article.featured_image %}
+                            <div class="news-card-img">
+                                <img src="{{ article.featured_image.url }}" alt="{{ article.title }}" loading="lazy">
+                                {% if article.video_url %}
+                                    <div class="play-icon"><i class="fas fa-play"></i></div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            <div class="news-card-content">
+                                <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                    {{ article.category.name }}
+                                </span>
+                                <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                                <div class="news-card-meta">
+                                    <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                    <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Between Articles Ad -->
+            {% if between_ads %}
+                <div class="mt-3">
+                    {% for ad in between_ads|slice:":1" %}
+                        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- More latest news (compact cards) -->
+            {% if latest_articles|length > 6 %}
+            <div class="row g-2 mt-3">
+                {% for article in latest_articles|slice:"6:" %}
+                <div class="col-md-6">
+                    <a href="{{ article.get_absolute_url }}">
+                        <div class="news-card-compact">
+                            {% if article.featured_image %}
+                            <div class="news-card-compact-img">
+                                <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                            </div>
+                            {% endif %}
+                            <div class="news-card-compact-content">
+                                <h6 class="news-card-compact-title">{{ article.title|truncatechars:60 }}</h6>
+                                <div class="news-card-compact-meta">
+                                    <i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- ============================================================
+             CATEGORY SECTIONS (alternating layouts)
+             ============================================================ -->
+        {% for section in category_sections %}
+
+        <div class="category-section">
+            <div class="category-section-header" style="--cat-color: {{ section.category.color }};">
+                <h2 class="category-section-title">
+                    <span class="category-section-icon" style="background: {{ section.category.color }};">
+                        {% if section.category.icon %}<i class="fas {{ section.category.icon }}"></i>{% else %}<i class="fas fa-folder"></i>{% endif %}
+                    </span>
+                    {{ section.category.name }}
+                </h2>
+                <a href="{{ section.category.get_absolute_url }}" class="category-section-more" style="color: {{ section.category.color }};">
+                    అన్నీ చూడండి <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                <!-- Main Article (Large) -->
+                <div class="col-md-7">
+                    <a href="{{ section.main_article.get_absolute_url }}" class="d-block">
+                        <div class="news-card cat-main-article">
+                            {% if section.main_article.featured_image %}
+                            <div class="news-card-img">
+                                <img src="{{ section.main_article.featured_image.url }}" alt="{{ section.main_article.title }}" loading="lazy">
+                            </div>
+                            {% endif %}
+                            <div class="news-card-content">
+                                <h3 class="news-card-title" style="font-size: 18px;">
+                                    {{ section.main_article.title }}
+                                </h3>
+                                <p style="color: var(--gray); font-size: 13px; margin-bottom: 10px;">
+                                    {{ section.main_article.short_description|truncatechars:120 }}
+                                </p>
+                                <div class="news-card-meta">
+                                    <span><i class="far fa-clock"></i> {{ section.main_article.published_at|timesince }} క్రితం</span>
+                                    <span><i class="far fa-eye"></i> {{ section.main_article.view_count|intcomma }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Sub Articles (List) -->
+                <div class="col-md-5">
+                    <ul class="cat-sub-list">
+                        {% for sub in section.sub_articles %}
+                        <li>
+                            <span class="cat-sub-number" style="background: {{ section.category.color }};">
+                                {{ forloop.counter }}
+                            </span>
+                            <a href="{{ sub.get_absolute_url }}" style="flex: 1;">
+                                <div class="cat-sub-title">{{ sub.title|truncatechars:80 }}</div>
+                                <small class="text-muted" style="font-size: 11px;">
+                                    <i class="far fa-clock"></i> {{ sub.published_at|timesince }} క్రితం
+                                </small>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {% endfor %}
+
+        <!-- ============================================================
+             HOMEPAGE MIDDLE AD
+             ============================================================ -->
+        {% if homepage_middle_ads %}
+        <div class="my-3">
+            {% for ad in homepage_middle_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- ============================================================
+             VIDEO SECTION
+             ============================================================ -->
+        {% if video_articles or video_news %}
+        <div class="video-section">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="widget-title" style="margin: 0; border: none;">
+                    <i class="fas fa-video"></i> వీడియో వార్తలు
+                </h2>
+                <a href="#" style="color: var(--accent); font-size: 13px;">
+                    అన్నీ చూడండి <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                {% for article in video_articles %}
+                <div class="col-md-3 col-6">
+                    <a href="{{ article.get_absolute_url }}" class="d-block">
+                        <div class="video-card">
+                            <div class="video-thumb">
+                                {% if article.featured_image %}
+                                    <img src="{{ article.featured_image.url }}" alt="">
+                                {% endif %}
+                                <div class="video-play"><i class="fas fa-play"></i></div>
+                            </div>
+                            <div class="video-info">
+                                <div class="video-title">{{ article.title|truncatechars:60 }}</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ============================================================
+             PHOTO GALLERY PREVIEW
+             ============================================================ -->
+        {% if photo_galleries %}
+        <div class="gallery-section">
+            <div class="section-title">
+                <h2><i class="fas fa-images" style="color: var(--primary);"></i> ఫోటో గ్యాలరీ</h2>
+                <a href="#">అన్నీ చూడండి <i class="fas fa-arrow-right"></i></a>
+            </div>
+
+            <div class="gallery-grid">
+                {% for gallery in photo_galleries %}
+                <a href="{{ gallery.get_absolute_url }}" class="gallery-item">
+                    {% if gallery.cover_image %}
+                        <img src="{{ gallery.cover_image.url }}" alt="{{ gallery.title }}" loading="lazy">
+                    {% endif %}
+                    <div class="gallery-overlay">
+                        <h6>{{ gallery.title|truncatechars:50 }}</h6>
+                        <span class="gallery-count">
+                            <i class="fas fa-camera"></i> {{ gallery.image_count }} ఫోటోలు
+                        </span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ============================================================
+         SIDEBAR
+         ============================================================ -->
+    <div class="col-lg-4">
+
+        <!-- Sidebar Top Ad -->
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Trending Widget -->
+        {% if trending_articles %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-fire"></i> ట్రెండింగ్
+            </h3>
+            {% for article in trending_articles %}
+            <a href="{{ article.get_absolute_url }}">
+                <div class="trending-item">
+                    <div class="trending-rank">0{{ forloop.counter }}</div>
+                    <div class="trending-content">
+                        <div class="trending-title">{{ article.title|truncatechars:70 }}</div>
+                        <div class="trending-meta">
+                            <i class="far fa-eye"></i> {{ article.view_count|intcomma }} views
+                            <span class="mx-1">•</span>
+                            {{ article.published_at|timesince }} క్రితం
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Most Read Widget -->
+        {% if most_read %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-bookmark"></i> ఎక్కువగా చదివినవి
+            </h3>
+            {% for article in most_read %}
+            <a href="{{ article.get_absolute_url }}">
+                <div class="news-card-compact">
+                    {% if article.featured_image %}
+                    <div class="news-card-compact-img">
+                        <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                    </div>
+                    {% endif %}
+                    <div class="news-card-compact-content">
+                        <h6 class="news-card-compact-title">{{ article.title|truncatechars:50 }}</h6>
+                        <div class="news-card-compact-meta">
+                            <i class="far fa-eye"></i> {{ article.view_count|intcomma }} views
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Sidebar Bottom Ad -->
+        {% if sidebar_bottom_ads %}
+            {% for ad in sidebar_bottom_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Top Authors -->
+        {% if top_authors %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-pen-fancy"></i> ఉన్నతి రచయితలు
+            </h3>
+            {% for author in top_authors %}
+            <div class="author-item">
+                <div class="author-avatar">
+                    {% if author.profile.profile_image %}
+                        <img src="{{ author.profile.profile_image.url }}" alt="">
+                    {% else %}
+                        {{ author.profile.full_name|first|upper|default:author.username|first|upper }}
+                    {% endif %}
+                </div>
+                <div class="author-info">
+                    <div class="author-name">{{ author.profile.full_name|default:author.username }}</div>
+                    <div class="author-stats">
+                        <i class="fas fa-newspaper"></i> {{ author.published_count }} articles
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Tag Cloud -->
+        {% if popular_tags %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-tags"></i> ట్యాగ్‌లు
+            </h3>
+            <div class="tag-cloud">
+                {% for tag in popular_tags %}
+                <a href="#" title="{{ tag.article_count }} articles">
+                    #{{ tag.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Newsletter -->
+        <div class="widget" style="background: linear-gradient(135deg, #1a1f3a, #2d3561); color: white;">
+            <h3 class="widget-title" style="color: white; border-bottom-color: var(--accent);">
+                <i class="fas fa-envelope"></i> న్యూస్‌లెటర్
+            </h3>
+            <p style="font-size: 13px; color: rgba(255,255,255,0.8); margin-bottom: 15px;">
+                తాజా వార్తలు మీ ఇమెయిల్‌కి పొందండి!
+            </p>
+            <form action="#" method="POST">
+                {% csrf_token %}
+                <div class="input-group">
+                    <input type="email" name="email" class="form-control" placeholder="మీ ఇమెయిల్..." required>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<!-- ============================================================
+     HOMEPAGE BOTTOM AD
+     ============================================================ -->
+{% if homepage_bottom_ads %}
+<div class="my-4">
+    {% for ad in homepage_bottom_ads|slice:":1" %}
+        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ============================================================
+     FOOTER AD
+     ============================================================ -->
+{% if footer_ads %}
+<div class="my-4">
+    {% for ad in footer_ads|slice:":1" %}
+        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

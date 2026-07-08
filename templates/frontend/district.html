@@ -1,0 +1,113 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>{{ district.get_state_display }}</li>
+        <li>{{ district.name }}</li>
+    </ol>
+</nav>
+
+<!-- District Hero -->
+<div class="district-hero">
+    <div class="district-hero-icon">
+        <i class="fas fa-map-marker-alt"></i>
+    </div>
+    <div class="district-hero-content">
+        <h1>{{ district.name }}</h1>
+        <p>{{ district.get_state_display }} • {{ total_count|intcomma }} వార్తలు</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar-listing">
+            <div></div>
+            <div class="sort-dropdown">
+                <label><i class="fas fa-sort"></i> Sort:</label>
+                <select onchange="window.location.href=this.value">
+                    <option value="?sort=latest" {% if sort_by == 'latest' %}selected{% endif %}>తాజావి</option>
+                    <option value="?sort=popular" {% if sort_by == 'popular' %}selected{% endif %}>పాపులర్</option>
+                    <option value="?sort=oldest" {% if sort_by == 'oldest' %}selected{% endif %}>పాతవి</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Articles -->
+        {% if articles %}
+        <div class="row g-3">
+            {% for article in articles %}
+            <div class="col-md-6">
+                <a href="{{ article.get_absolute_url }}">
+                    <div class="news-card">
+                        {% if article.featured_image %}
+                        <div class="news-card-img">
+                            <img src="{{ article.featured_image.url }}" alt="" loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="news-card-content">
+                            <span class="news-card-category" style="background: {{ article.category.color }}20; color: {{ article.category.color }};">
+                                {{ article.category.name }}
+                            </span>
+                            <h3 class="news-card-title">{{ article.title|truncatechars:80 }}</h3>
+                            <div class="news-card-meta">
+                                <span><i class="far fa-clock"></i> {{ article.published_at|timesince }} క్రితం</span>
+                                <span><i class="far fa-eye"></i> {{ article.view_count|intcomma }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if articles.has_other_pages %}
+        {% include 'frontend/includes/pagination.html' with page_obj=articles %}
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state-listing">
+            <i class="fas fa-map-marker-alt"></i>
+            <h4>ఈ జిల్లాకు సంబంధించిన వార్తలు లేవు</h4>
+            <a href="{% url 'news:home' %}" class="btn btn-danger">
+                <i class="fas fa-home me-1"></i> హోమ్‌కి తిరిగి
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="col-lg-4">
+        {% if sidebar_ads %}
+            {% for ad in sidebar_ads|slice:":1" %}
+                {% include 'frontend/includes/ad_block.html' with ad=ad %}
+            {% endfor %}
+        {% endif %}
+
+        {% if related_districts %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-map"></i> {{ district.get_state_display }} జిల్లాలు
+            </h3>
+            <div class="d-flex flex-wrap gap-2">
+                {% for d in related_districts %}
+                <a href="{% url 'news:district' d.slug %}"
+                   style="background: rgba(13, 110, 253, 0.1); color: #0d6efd; padding: 6px 14px; border-radius: 20px; font-size: 13px;">
+                    <i class="fas fa-map-marker-alt"></i> {{ d.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

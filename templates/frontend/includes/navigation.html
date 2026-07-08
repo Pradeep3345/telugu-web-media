@@ -1,0 +1,48 @@
+{% load cache %}
+{% cache 600 navigation request.path %}
+<nav class="main-nav">
+    <div class="container">
+        <div class="nav-container">
+            <!-- Mobile Toggle -->
+            <button class="mobile-toggle">
+                <i class="fas fa-bars"></i>
+                <span class="ms-2 d-inline d-md-none" style="font-size: 14px;">మెనూ</span>
+            </button>
+
+            <!-- Navigation Links -->
+            <ul class="nav-menu">
+                <li>
+                    <a href="{% url 'news:home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                        <i class="fas fa-home"></i> హోమ్
+                    </a>
+                </li>
+                {% for category in nav_categories %}
+                <li>
+                    <a href="{{ category.get_absolute_url }}" class="{% if request.resolver_match.kwargs.slug == category.slug %}active{% endif %}">
+                        {% if category.icon %}<i class="fas {{ category.icon }}"></i>{% endif %}
+                        {{ category.name }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- Navigation Search -->
+            <div class="nav-search">
+                <form action="{% url 'news:search' %}" method="GET" role="search" class="d-flex position-relative">
+                    <input type="text" name="q" id="navSearchInput" placeholder="🔍 వార్తలు శోధించండి..."
+                        autocomplete="off" required>
+                    <div id="searchSuggestions" class="search-suggestions-dropdown"></div>
+                </form>
+            </div>
+
+            <!-- Mobile Close Button -->
+            <button class="nav-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- Mobile Overlay -->
+<div class="mobile-nav-overlay"></div>
+{% endcache %}

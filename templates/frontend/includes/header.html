@@ -1,0 +1,47 @@
+{% load static %}
+<header class="main-header">
+    <div class="container">
+        <div class="header-row">
+            <!-- Logo -->
+            <div class="site-logo">
+                <a href="{% url 'news:home' %}" style="display: flex; align-items: center; gap: 12px;">
+                    {% if request.site_settings.site_logo %}
+                        <img src="{{ request.site_settings.site_logo.url }}" alt="{{ SITE_NAME }}">
+                    {% else %}
+                        <img src="{% static 'images/logo.png' %}" alt="{{ SITE_NAME }}">
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- Header Ad Banner -->
+            <div class="header-ad">
+                {% if header_ads %}
+                    {% for ad in header_ads|slice:":1" %}
+                        {% include 'frontend/includes/ad_block.html' with ad=ad %}
+                    {% endfor %}
+                {% else %}
+                    <div class="ad-placeholder">
+                        <span>📢 Advertisement Space (728 × 90)</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Mobile Search Button -->
+            <button class="header-search-btn" type="button" data-bs-toggle="collapse" data-bs-target="#mobileSearch">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Search Bar (Collapsible) -->
+        <div class="collapse mt-3 d-md-none" id="mobileSearch">
+            <form action="{% url 'news:search' %}" method="GET" role="search">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control" placeholder="వార్తలను శోధించండి..." required>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</header>

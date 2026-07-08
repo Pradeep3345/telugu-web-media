@@ -1,0 +1,211 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block extra_css %}
+<style>
+    .stat-big {
+        background: var(--card-bg);
+        padding: 25px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        height: 100%;
+    }
+    .stat-big .value {
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--primary-color);
+    }
+    .stat-big .label {
+        font-size: 13px;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 5px;
+    }
+    .stat-big i {
+        font-size: 24px;
+        opacity: 0.5;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-chart-bar me-2 text-primary-custom"></i> Ad Analytics</h1>
+        <p>Performance metrics for all advertisements</p>
+    </div>
+    <a href="{% url 'advertisements:ad_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Ads
+    </a>
+</div>
+
+<!-- Overall Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="stat-big">
+            <i class="fas fa-bullhorn text-primary"></i>
+            <div class="value">{{ overall_stats.total_ads|intcomma }}</div>
+            <div class="label">Total Ads</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-big">
+            <i class="fas fa-check-circle text-success"></i>
+            <div class="value">{{ overall_stats.active_ads|intcomma }}</div>
+            <div class="label">Active Ads</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-big">
+            <i class="fas fa-eye text-info"></i>
+            <div class="value">{{ overall_stats.total_impressions|intcomma }}</div>
+            <div class="label">Total Impressions</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-big">
+            <i class="fas fa-mouse-pointer text-warning"></i>
+            <div class="value">{{ overall_stats.total_clicks|intcomma }}</div>
+            <div class="label">Total Clicks ({{ overall_stats.overall_ctr }}% CTR)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Top Clicked Ads -->
+    <div class="col-lg-6">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-trophy me-2 text-warning"></i> Top Clicked Ads</h5>
+            </div>
+            <div class="dashboard-card-body p-0">
+                {% if top_clicked %}
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Ad Title</th>
+                                <th>Position</th>
+                                <th>Clicks</th>
+                                <th>CTR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ad in top_clicked %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <a href="{% url 'advertisements:ad_edit' ad.id %}" class="text-decoration-none">
+                                        <strong>{{ ad.title|truncatechars:30 }}</strong>
+                                    </a>
+                                </td>
+                                <td><small>{{ ad.get_position_display }}</small></td>
+                                <td><strong>{{ ad.click_count|intcomma }}</strong></td>
+                                <td><span class="badge bg-success">{{ ad.ctr }}%</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-mouse-pointer fa-3x mb-3"></i>
+                    <p>No clicks recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Impressions -->
+    <div class="col-lg-6">
+        <div class="dashboard-card">
+            <div class="dashboard-card-header">
+                <h5><i class="fas fa-eye me-2 text-info"></i> Most Viewed Ads</h5>
+            </div>
+            <div class="dashboard-card-body p-0">
+                {% if top_impressions %}
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Ad Title</th>
+                                <th>Position</th>
+                                <th>Impressions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ad in top_impressions %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <a href="{% url 'advertisements:ad_edit' ad.id %}" class="text-decoration-none">
+                                        <strong>{{ ad.title|truncatechars:30 }}</strong>
+                                    </a>
+                                </td>
+                                <td><small>{{ ad.get_position_display }}</small></td>
+                                <td><strong>{{ ad.impression_count|intcomma }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-eye fa-3x mb-3"></i>
+                    <p>No impressions recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ads by Position -->
+<div class="dashboard-card">
+    <div class="dashboard-card-header">
+        <h5><i class="fas fa-map-marker-alt me-2"></i> Performance by Position</h5>
+    </div>
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Total Ads</th>
+                        <th>Impressions</th>
+                        <th>Clicks</th>
+                        <th>CTR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ads_by_position %}
+                    <tr>
+                        <td><strong>{{ item.position_display }}</strong></td>
+                        <td>{{ item.ad_count }}</td>
+                        <td>{{ item.total_impressions|default:0|intcomma }}</td>
+                        <td>{{ item.total_clicks|default:0|intcomma }}</td>
+                        <td>
+                            <span class="badge {% if item.ctr > 1 %}bg-success{% elif item.ctr > 0 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                {{ item.ctr }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">No data available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

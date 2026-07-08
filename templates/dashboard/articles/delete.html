@@ -1,0 +1,39 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-trash me-2 text-danger"></i> Delete Article</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="form-section text-center" style="background: var(--card-bg); padding: 30px; border-radius: 12px;">
+            <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+            <h4>Are you sure you want to delete this article?</h4>
+
+            {% if article.featured_image %}
+            <img src="{{ article.featured_image.url }}"
+                 style="max-width: 200px; border-radius: 8px;" class="my-3">
+            {% endif %}
+
+            <h5 class="text-primary-custom">{{ article.title }}</h5>
+            <p class="text-muted">{{ article.short_description|truncatechars:150 }}</p>
+
+            <div class="alert alert-danger mt-4">
+                <i class="fas fa-exclamation-circle me-1"></i>
+                <strong>Warning:</strong> This action cannot be undone. All associated images and data will be permanently deleted.
+            </div>
+
+            <form method="POST" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger me-2">
+                    <i class="fas fa-trash me-1"></i> Yes, Delete
+                </button>
+                <a href="{% url 'news:article_list' %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

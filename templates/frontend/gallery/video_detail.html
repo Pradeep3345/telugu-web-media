@@ -1,0 +1,84 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ video.title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li><a href="{% url 'gallery:video_list' %}">వీడియోలు</a></li>
+        <li>{{ video.title|truncatechars:40 }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="article-container">
+            <h1 class="article-title">{{ video.title }}</h1>
+
+            <div class="article-meta-stats mb-3">
+                <span><i class="far fa-calendar"></i> {{ video.created_at|date:"d M Y" }}</span>
+                <span><i class="far fa-eye"></i> {{ video.view_count|intcomma }} views</span>
+            </div>
+
+            <!-- Video Embed -->
+            <div class="article-video-wrapper">
+                <iframe src="{{ video.youtube_embed_url }}" frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+            </div>
+
+            {% if video.description %}
+            <div class="article-content mt-3">
+                <p>{{ video.description }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Share -->
+            <div class="article-share-section">
+                <h5><i class="fas fa-share-alt"></i> ఈ వీడియోని share చేయండి</h5>
+                <div class="share-buttons">
+                    <a href="https://wa.me/?text={{ video.title|urlencode }}%20{{ request.build_absolute_uri|urlencode }}"
+                       target="_blank" class="share-btn share-whatsapp">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}"
+                       target="_blank" class="share-btn share-facebook">
+                        <i class="fab fa-facebook-f"></i> Facebook
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if related_videos %}
+        <div class="widget">
+            <h3 class="widget-title">
+                <i class="fas fa-video"></i> మరిన్ని వీడియోలు
+            </h3>
+            {% for rel in related_videos %}
+            <a href="{{ rel.get_absolute_url }}">
+                <div class="news-card-compact">
+                    {% if rel.youtube_thumbnail %}
+                    <div class="news-card-compact-img">
+                        <img src="{{ rel.youtube_thumbnail }}" alt="" loading="lazy">
+                    </div>
+                    {% endif %}
+                    <div class="news-card-compact-content">
+                        <h6 class="news-card-compact-title">{{ rel.title|truncatechars:55 }}</h6>
+                        <div class="news-card-compact-meta">
+                            <i class="fas fa-play"></i> {{ rel.created_at|timesince }} క్రితం
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

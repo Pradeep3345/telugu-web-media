@@ -1,0 +1,71 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-file-alt me-2 text-primary-custom"></i>
+        {% if is_edit %}Edit Page{% else %}New Page{% endif %}
+    </h1>
+    <a href="{% url 'pages:dashboard_page_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div style="background: var(--card-bg); padding: 25px; border-radius: 12px;">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Title <span class="text-danger">*</span></label>
+                    {{ form.title }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Content <span class="text-danger">*</span></label>
+                    {{ form.content }}
+                </div>
+
+                <hr>
+                <h6 class="text-primary-custom">SEO Settings</h6>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Title</label>
+                    {{ form.meta_title }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Meta Description</label>
+                    {{ form.meta_description }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div style="background: var(--card-bg); padding: 25px; border-radius: 12px;">
+                <h5 class="mb-3 text-primary-custom">Settings</h5>
+
+                <div class="form-check mb-2">
+                    {{ form.is_published }}
+                    <label class="form-check-label fw-bold">Published</label>
+                </div>
+
+                <div class="form-check mb-3">
+                    {{ form.show_in_footer }}
+                    <label class="form-check-label fw-bold">Show in Footer</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Order</label>
+                    {{ form.order }}
+                </div>
+
+                <button type="submit" class="btn btn-primary-custom w-100">
+                    <i class="fas fa-save me-1"></i> Save Page
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

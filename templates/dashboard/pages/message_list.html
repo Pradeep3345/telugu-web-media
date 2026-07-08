@@ -1,0 +1,68 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-envelope me-2 text-primary-custom"></i> Contact Messages</h1>
+        <p>{{ unread_count }} unread • {{ total_count }} total</p>
+    </div>
+</div>
+
+<form method="GET" style="background: var(--card-bg); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;">
+    <div class="d-flex gap-2">
+        <select name="status" class="form-select" onchange="this.form.submit()">
+            <option value="">All Messages</option>
+            <option value="unread" {% if status_filter == 'unread' %}selected{% endif %}>Unread</option>
+            <option value="read" {% if status_filter == 'read' %}selected{% endif %}>Read</option>
+            <option value="replied" {% if status_filter == 'replied' %}selected{% endif %}>Replied</option>
+        </select>
+    </div>
+</form>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>From</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Received</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for msg in messages_list %}
+                    <tr style="{% if not msg.is_read %}font-weight: 600; background: #fff5f5;{% endif %}">
+                        <td>
+                            <strong>{{ msg.name }}</strong><br>
+                            <small class="text-muted">{{ msg.email }}</small>
+                        </td>
+                        <td>{{ msg.subject|truncatechars:60 }}</td>
+                        <td>
+                            {% if not msg.is_read %}<span class="badge bg-danger">New</span>{% endif %}
+                            {% if msg.is_replied %}<span class="badge bg-success">Replied</span>{% endif %}
+                        </td>
+                        <td><small>{{ msg.created_at|timesince }} ago</small></td>
+                        <td>
+                            <a href="{% url 'pages:dashboard_message_detail' msg.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5>No messages yet</h5>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

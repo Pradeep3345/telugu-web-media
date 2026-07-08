@@ -1,0 +1,175 @@
+{% load static %}
+{% load humanize %}
+{% load telugu_tags %}
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#dc3545">
+
+    <!-- SEO Meta Tags -->
+    <title>{% block title %}{{ SITE_NAME }} - {{ SITE_TAGLINE }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+    <meta name="keywords" content="{% block meta_keywords %}{{ SITE_KEYWORDS }}{% endblock %}">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="{% block og_title %}{{ SITE_NAME }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:image" content="{% block og_image %}{% static 'images/logo.png' %}{% endblock %}">
+    <meta property="og:site_name" content="{{ SITE_NAME }}">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}{{ SITE_NAME }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/logo.png' %}">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Telugu Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mandali&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Frontend CSS -->
+    <link rel="stylesheet" href="{% static 'css/frontend.css' %}">
+
+    {% block extra_css %}{% endblock %}
+
+    <!-- Google Analytics (if configured) -->
+    {% if request.site_settings.google_analytics_id %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ request.site_settings.google_analytics_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ request.site_settings.google_analytics_id }}');
+    </script>
+    {% endif %}
+
+    <!-- Structured Data: Organization (Site-wide) -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "NewsMediaOrganization",
+    "name": "{{ SITE_NAME }}",
+    "url": "{{ request.scheme }}://{{ request.get_host }}",
+    "logo": "{{ request.scheme }}://{{ request.get_host }}{% if request.site_settings.site_logo %}{{ request.site_settings.site_logo.url }}{% else %}{% load static %}{% static 'images/logo.png' %}{% endif %}",
+    "sameAs": [
+        "{{ request.site_settings.facebook_url|default:'' }}",
+        "{{ request.site_settings.twitter_url|default:'' }}",
+        "{{ request.site_settings.youtube_url|default:'' }}",
+        "{{ request.site_settings.instagram_url|default:'' }}"
+    ],
+    "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "{{ request.site_settings.contact_phone|default:'' }}",
+        "contactType": "Customer Support",
+        "email": "{{ request.site_settings.contact_email|default:'' }}"
+    }
+}
+</script>
+
+<!-- Canonical URL -->
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+
+<!-- RSS Feed -->
+<link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} RSS Feed" href="/feed/">
+
+</head>
+<body>
+
+    <!-- ============================================================
+         TOP BAR (Date, Social Links)
+         ============================================================ -->
+    {% include 'frontend/includes/top_bar.html' %}
+
+    <!-- ============================================================
+         MAIN HEADER (Logo + Ad)
+         ============================================================ -->
+    {% include 'frontend/includes/header.html' %}
+
+    <!-- ============================================================
+         NAVIGATION MENU
+         ============================================================ -->
+    {% include 'frontend/includes/navigation.html' %}
+
+    <!-- ============================================================
+         BREAKING NEWS TICKER
+         ============================================================ -->
+    {% include 'frontend/includes/breaking_news.html' %}
+
+    <!-- ============================================================
+        HEADER BELOW BANNER AD
+        ============================================================ -->
+    {% if header_below_ads %}
+    <div class="container mt-3">
+        {% for ad in header_below_ads|slice:":1" %}
+            {% include 'frontend/includes/ad_block.html' with ad=ad %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ============================================================
+         MAIN CONTENT
+         ============================================================ -->
+    <main class="main-content">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- ============================================================
+         FOOTER
+         ============================================================ -->
+    {% include 'frontend/includes/footer.html' %}
+
+    <!-- ============================================================
+        POPUP AD
+        ============================================================ -->
+    {% if popup_ads %}
+    {% for ad in popup_ads|slice:":1" %}
+    <div id="popupAdModal" class="popup-ad-overlay" style="display: none;">
+        <div class="popup-ad-content">
+            <button class="popup-ad-close" onclick="closePopupAd()">×</button>
+            {% if ad.ad_type == 'image' and ad.image %}
+                {% if ad.target_url %}
+                    <a href="{% url 'advertisements:ad_click' ad.id %}"
+                    {% if ad.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
+                        <img src="{{ ad.image.url }}" alt="{{ ad.alt_text }}" data-ad-id="{{ ad.id }}">
+                    </a>
+                {% else %}
+                    <img src="{{ ad.image.url }}" alt="{{ ad.alt_text }}" data-ad-id="{{ ad.id }}">
+                {% endif %}
+            {% elif ad.html_code %}
+                {{ ad.html_code|safe }}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" title="మొదటికి వెళ్ళండి">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Frontend JS -->
+    <script src="{% static 'js/frontend.js' %}"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

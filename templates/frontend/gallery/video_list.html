@@ -1,0 +1,64 @@
+{% extends 'frontend/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+
+<nav class="article-breadcrumb">
+    <ol>
+        <li><a href="{% url 'news:home' %}"><i class="fas fa-home"></i> హోమ్</a></li>
+        <li>వీడియోలు</li>
+    </ol>
+</nav>
+
+<div class="listing-header" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+    <div class="listing-header-content">
+        <div class="listing-icon-wrap">
+            <i class="fas fa-video"></i>
+        </div>
+        <h1 class="listing-title">వీడియోలు</h1>
+        <p class="listing-subtitle">తాజా న్యూస్ వీడియోలు</p>
+        <span class="listing-count-badge"><i class="fas fa-play"></i> {{ total_count|intcomma }} వీడియోలు</span>
+    </div>
+</div>
+
+{% if videos %}
+<div class="row g-3">
+    {% for video in videos %}
+    <div class="col-md-4 col-sm-6">
+        <a href="{{ video.get_absolute_url }}">
+            <div class="news-card">
+                <div class="news-card-img" style="height: 200px; background:#000; position:relative;">
+                    {% if video.youtube_thumbnail %}
+                    <img src="{{ video.youtube_thumbnail }}" alt="" loading="lazy">
+                    {% endif %}
+                    <div class="play-icon" style="width: 60px; height: 60px; font-size: 22px;">
+                        <i class="fas fa-play"></i>
+                    </div>
+                </div>
+                <div class="news-card-content">
+                    <h3 class="news-card-title">{{ video.title|truncatechars:60 }}</h3>
+                    <div class="news-card-meta">
+                        <span><i class="far fa-clock"></i> {{ video.created_at|timesince }} క్రితం</span>
+                        <span><i class="far fa-eye"></i> {{ video.view_count|intcomma }}</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if videos.has_other_pages %}
+{% include 'frontend/includes/pagination.html' with page_obj=videos %}
+{% endif %}
+
+{% else %}
+<div class="empty-state-listing">
+    <i class="fas fa-video"></i>
+    <h4>ఇంకా వీడియోలు లేవు</h4>
+</div>
+{% endif %}
+
+{% endblock %}

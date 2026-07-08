@@ -1,0 +1,39 @@
+{% load telugu_tags %}
+<div class="top-bar">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="top-bar-date">
+                    <i class="far fa-calendar-alt"></i>
+                    <span class="d-none d-md-inline">{% now "l" %} | {% now "j" %} {% now "F" %} {% now "Y" %}</span>
+                    <span class="d-inline d-md-none">{% now "j M Y" %}</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="top-bar-social">
+                    <span class="me-2 d-none d-md-inline">మాతో కనెక్ట్ అవ్వండి:</span>
+                    <a href="{{ request.site_settings.facebook_url|default:'#' }}" target="_blank" title="Facebook">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="{{ request.site_settings.twitter_url|default:'#' }}" target="_blank" title="Twitter">
+                        <i class="fab fa-x-twitter"></i>
+                    </a>
+                    <a href="{{ request.site_settings.youtube_url|default:'#' }}" target="_blank" title="YouTube">
+                        <i class="fab fa-youtube"></i>
+                    </a>
+                    <a href="{{ request.site_settings.instagram_url|default:'#' }}" target="_blank" title="Instagram">
+                        <i class="fab fa-instagram"></i>
+                    </a>
+                    {% if request.site_settings.whatsapp_number %}
+                    <a href="https://wa.me/{{ request.site_settings.whatsapp_number }}" target="_blank" title="WhatsApp">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                    {% endif %}
+                    <a href="{{ request.site_settings.telegram_url|default:'#' }}" target="_blank" title="Telegram">
+                        <i class="fab fa-telegram"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

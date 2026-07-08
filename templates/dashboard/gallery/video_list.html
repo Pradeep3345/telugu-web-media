@@ -1,0 +1,82 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-video me-2 text-primary-custom"></i> Videos</h1>
+        <p>Total: {{ total_count|intcomma }} videos</p>
+    </div>
+    <a href="{% url 'gallery:dashboard_video_create' %}" class="btn btn-primary-custom">
+        <i class="fas fa-plus me-1"></i> Add Video
+    </a>
+</div>
+
+<form method="GET" style="background: var(--card-bg); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;">
+    <div class="d-flex gap-2">
+        <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="🔍 Search videos...">
+        <button type="submit" class="btn btn-primary-custom">Search</button>
+    </div>
+</form>
+
+<div class="dashboard-card">
+    <div class="dashboard-card-body p-0">
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Thumbnail</th>
+                        <th>Title</th>
+                        <th>Views</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for video in videos %}
+                    <tr>
+                        <td>
+                            {% if video.youtube_thumbnail %}
+                                <img src="{{ video.youtube_thumbnail }}" style="width:80px; height:50px; object-fit:cover; border-radius:6px;">
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ video.title|truncatechars:50 }}</strong>
+                            <br><small class="text-muted">{{ video.video_url|truncatechars:50 }}</small>
+                        </td>
+                        <td><i class="far fa-eye"></i> {{ video.view_count|intcomma }}</td>
+                        <td>
+                            {% if video.is_published %}
+                                <span class="badge bg-success">Published</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Draft</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ video.created_at|date:"d M Y" }}</small></td>
+                        <td>
+                            <a href="{% url 'gallery:dashboard_video_edit' video.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form method="POST" action="{% url 'gallery:dashboard_video_delete' video.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete?');">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-video fa-3x text-muted mb-3"></i>
+                            <h5>No videos yet</h5>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

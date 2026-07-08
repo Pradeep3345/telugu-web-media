@@ -1,0 +1,56 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-folder-open me-2 text-primary-custom"></i>
+        {% if is_edit %}Edit{% else %}New{% endif %} Sub-Category
+    </h1>
+    <a href="{% url 'categories:subcategory_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div style="background: var(--card-bg); padding: 25px; border-radius: 12px;">
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Parent Category <span class="text-danger">*</span></label>
+                    {{ form.category }}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Name (Telugu) <span class="text-danger">*</span></label>
+                        {{ form.name }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Name (English) <span class="text-danger">*</span></label>
+                        {{ form.name_english }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Display Order</label>
+                    {{ form.order }}
+                </div>
+
+                <div class="form-check mb-3">
+                    {{ form.is_active }}
+                    <label class="form-check-label fw-bold">Active</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary-custom text-white">
+                        <i class="fas fa-save me-1"></i> Save
+                    </button>
+                    <a href="{% url 'categories:subcategory_list' %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
